@@ -29,8 +29,15 @@ function pagina() {
 }
 
 function buscar() {
-  const termos = normalizar(campo.value.trim()).replaceAll(".", "").split(/\s+/);
-  resultados = registros.filter(item => termos.every(t => item.busca.includes(t)));
+  const consulta = normalizar(campo.value.trim()).replaceAll(".", "");
+  const termos = consulta.split(/\s+/);
+  if (/^\d+$/.test(consulta)) {
+    resultados = registros.filter(item => item.codigo.startsWith(consulta));
+  } else {
+    resultados = registros.filter(item => termos.every(t => item.busca.includes(t)));
+    const exatos = resultados.filter(item => item.busca.includes(consulta));
+    if (exatos.length) resultados = exatos;
+  }
   document.querySelector("#total").textContent = resultados.length
     ? formato.format(resultados.length) + (resultados.length === 1 ? " resultado" : " resultados")
     : "Nenhum resultado. Tente outro termo ou parte do código.";
