@@ -199,6 +199,7 @@ function documentacao() {
     requisicao = controle;
     executar.disabled = true;
     status.textContent = "Consultando…";
+    if (matchMedia("(max-width: 920px)").matches) $(".terminal").scrollIntoView({ block: "start" });
     try {
       const resposta = await fetch($("#abrir").href, { signal: controle.signal });
       status.textContent = "HTTP " + resposta.status;

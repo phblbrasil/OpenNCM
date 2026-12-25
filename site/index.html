@@ -55,7 +55,7 @@
       <a class="voltar" href="/"><img alt="" src="/icons/arrow-left.svg">Voltar à consulta</a>
       <div class="etiqueta"><i></i>Detalhes da NCM</div>
       <!-- resumo -->
-      <div class="acoes"><button class="botao" id="copiar">Copiar código</button><a class="botao" href="/v1/ncm/{{codigo}}">Ver JSON</a><a class="primario" href="/api?codigo={{codigo}}">Testar na API <img alt="" src="/icons/arrow-right.svg"></a></div>
+      <div class="acoes"><button class="botao" id="copiar">Copiar código</button><a class="botao" id="json" href="/v1/ncm/{{codigo}}">Ver JSON</a><a class="primario" id="testar" href="/api?codigo={{codigo}}">Testar na API <img alt="" src="/icons/arrow-right.svg"></a></div>
       <div class="paineis">
         <section class="painel"><h2>Hierarquia da NCM</h2><ol><!-- hierarquia --></ol></section>
         <section class="painel"><h2>Dados oficiais</h2><dl><!-- dados --></dl></section>

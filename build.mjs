@@ -65,13 +65,14 @@ function ficha(item, partes) {
   const numero = formatar(codigo);
   const cap = codigo.slice(0, 2);
   const titulo = partes.slice(-2).join(" › ").replace(": › ", " · ");
-  const texto = `A NCM ${numero} corresponde a ${titulo}. Capítulo ${cap}, com início de vigência em ${item.inicio} conforme ${item.ato}.`;
+  const texto = `NCM ${numero} – ${titulo}. Capítulo ${cap}, com início de vigência em ${item.inicio} conforme ${item.ato}.`;
   const campos = [
     ["Descrição original", item.descricao], ["Início de vigência", item.inicio],
     ["Ato legal", item.ato], ["Capítulo", cap + " · " + partes[0]], ["Tabela de referência", data]
   ];
   const corpo = modelos.registro.replaceAll("{{codigo}}", codigo)
-    .replace("<!-- resumo -->", () => `<h1>NCM ${numero}</h1><h2 id="descricao">${escapar(titulo)}</h2>`)
+    .replace("<!-- resumo -->", () => `<h1>NCM ${numero}</h1><h2 id="descricao">${escapar(titulo)}</h2>
+      <p>Na tabela brasileira de ${data}, o código ${codigo} pertence ao capítulo ${cap} e está vigente desde ${escapar(item.inicio)}, conforme ${escapar(item.ato)}.</p>`)
     .replace("<!-- hierarquia -->", () => partes.map(p => `<li>${escapar(p)}</li>`).join(""))
     .replace("<!-- dados -->", () => campos.map(([nome, valor]) => `<dt>${nome}</dt><dd>${escapar(valor)}</dd>`).join(""));
   const rota = "/ncm/" + codigo;

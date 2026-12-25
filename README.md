@@ -14,6 +14,12 @@ O objetivo é disponibilizar uma API pública de consulta, um portal em portugu�
 
 ## Situação
 
+### API pública
+
+Use [a documentação interativa](https://openncm.pedrobrasil.com.br/api?search=cafe+torrado&chapter=09&page=2&limit=1) para experimentar a busca gratuita. A rota `GET /v1/ncm` aceita `search` (descrição ou prefixo numérico), `chapter` (dois dígitos), `page` (a partir de 1) e `limit` (1 a 100, padrão 20). Cada página inclui a data de referência, o total e os itens em ordem de código. Confira se a referência continua igual ao percorrer várias páginas.
+
+O build gera o [diretório de capítulos](https://openncm.pedrobrasil.com.br/capitulos), as páginas individuais e o [sitemap](https://openncm.pedrobrasil.com.br/sitemap.xml). A função de busca usa Node.js e compartilha a normalização com o navegador.
+
 O [portal](https://openncm.pedrobrasil.com.br) consulta uma captura datada da tabela brasileira. A busca roda no navegador. A API pública oferece [consulta por código](https://openncm.pedrobrasil.com.br/v1/ncm/09012100) e [tabela em JSON](https://openncm.pedrobrasil.com.br/v1/ncm.json). O campo descricao reproduz o texto da fonte e descricao_completa reúne os níveis encontrados por prefixo. A cobertura histórica está em investigação.
 
 Para gerar o site a partir de dados.json, execute `node build.mjs` em uma saída dist nova e sirva dist. A Vercel configura o caminho sem extensão para os arquivos JSON. Para atualizar a captura local, execute `python poc/atualizar.py` e depois `python poc/exportar.py`. Confira as diferenças em dados.json antes de publicar na main. A atualização diária em produção usa [GitHub Actions](.github/workflows/ncm.yml). Consulte a [política de segurança](SECURITY.md) para revisão e recuperação.
