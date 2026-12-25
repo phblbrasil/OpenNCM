@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OpenNCM · Consulta de NCM do Brasil</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <script src="/busca.js" defer></script>
+</head>
+<body>
+  <header><nav><a class="marca" href="/"><i></i>Open<b>NCM</b></a>
+    <a href="#api">API</a><a href="/v1/ncm.json" download>Baixar JSON ↓</a>
+    <a href="https://github.com/phblbrasil/OpenNCM">GitHub ↗</a>
+  </nav></header>
+  <main>
+    <section>
+      <small>BRASIL &nbsp; / &nbsp; CLASSIFICAÇÃO FISCAL</small>
+      <h1>Consulta de NCM</h1>
+      <p id="data">Carregando a tabela brasileira…</p>
+      <label><span aria-hidden="true"></span><input type="search" placeholder="Busque por código ou descrição" maxlength="100" aria-label="Código ou descrição" disabled></label>
+      <div id="exemplos">Experimente <button>Café torrado</button><button>Medicamentos</button><button>8471</button></div>
+    </section>
+    <h2 id="total" aria-live="polite"></h2>
+    <div id="lista"></div>
+    <button id="mais" hidden>Mostrar mais resultados</button>
+    <details id="api"><summary>API pública</summary>
+      <p>Use oito dígitos sem pontos para obter o registro em JSON, com descrição original, hierarquia, vigência inicial e ato legal.</p>
+      <a href="/v1/ncm/09012100">GET /v1/ncm/09012100 ↗</a>
+    </details>
+    <footer>Projeto independente · Fonte <a href="https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/classificacao-fiscal-de-mercadorias/download-ncm-nomenclatura-comum-do-mercosul">Receita Federal / Classif ↗</a></footer>
+  </main>
+</body></html>

@@ -1,0 +1,43 @@
+* { box-sizing:border-box }
+body { margin:0; color:#142f38; background:#f7faf9; font:16px/1.55 system-ui,sans-serif }
+header { background:white; border-bottom:1px solid #dbe5e3 }
+nav,main { width:min(92%,920px); margin:auto }
+nav,.marca,#exemplos,label { display:flex; align-items:center }
+nav { height:76px; gap:26px; font-size:14px }
+.marca { margin-right:auto; font-size:24px; letter-spacing:-1px; color:#142f38; font-weight:750 }
+.marca b,small,a,strong { color:#007461 }
+i { width:25px; height:25px; margin-right:10px; background:repeating-linear-gradient(90deg,#008572 0 4px,transparent 4px 7px); transform:skew(-14deg) }
+a { text-decoration:none; font-weight:600 }
+a:hover { text-decoration:underline }
+section { padding:64px 0 34px }
+small { letter-spacing:2px; font-size:11px; font-weight:750 }
+h1 { font-size:clamp(36px,6vw,60px); line-height:1.12; margin:12px 0; letter-spacing:-.055em }
+p,footer,#exemplos { color:#526971 }
+label { background:white; border:1px solid #93b6af; border-radius:14px; padding:0 22px; margin:30px 0 15px; box-shadow:0 6px 18px #163d3310 }
+label:focus-within { outline:2px solid #008572 }
+span { width:18px; height:18px; border:2px solid #007461; border-radius:50%; position:relative }
+span:after { content:""; position:absolute; width:9px; height:2px; background:#007461; right:-7px; bottom:-4px; transform:rotate(45deg) }
+input { flex:1; min-width:0; border:0; outline:0; padding:21px 0 21px 20px; font:inherit; font-size:18px }
+#exemplos { gap:8px; flex-wrap:wrap; font-size:13px }
+button { border:1px solid #ccdeda; background:white; padding:6px 12px; border-radius:18px; color:#076857; cursor:pointer }
+button:hover,details[open] { background:#eef8f5 }
+h2 { font-size:16px }
+#lista, #api { border:1px solid #dbe5e3; border-radius:14px; overflow:hidden; background:white }
+details+details { border-top:1px solid #dbe5e3 }
+summary { display:grid; grid-template-columns:128px 1fr 12px; align-items:center; gap:14px; padding:20px; cursor:pointer }
+summary:after { content:"+"; color:#007461; font-size:20px }
+details[open] summary:after { content:"−" }
+strong { font:600 16px monospace }
+details p,details a { margin:0 22px 16px; display:block }
+#api,#mais { margin-top:24px }
+#api summary { grid-template-columns:1fr 12px; font-weight:bold }
+footer { padding:32px 0; font-size:14px }
+@media(max-width:620px){
+  nav { gap:12px; font-size:12px }
+  .marca { font-size:18px }
+  i { display:none }
+  section { padding:38px 0 14px }
+  input { font-size:16px }
+  summary { grid-template-columns:1fr 14px; gap:6px }
+  strong { grid-column:1/-1 }
+}
