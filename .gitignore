@@ -1,3 +1,4 @@
 /.coletas/
 __pycache__/
 /dist/
+/node_modules/

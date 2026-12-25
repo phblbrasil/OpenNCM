@@ -1,7 +1,11 @@
 {
   "buildCommand": "node build.mjs",
   "outputDirectory": "dist",
-  "rewrites": [{"source": "/v1/ncm/:code([0-9]{8})", "destination": "/v1/ncm/:code.json"}],
+  "rewrites": [
+    {"source": "/v1/ncm/:code([0-9]{8})", "destination": "/v1/ncm/:code.json"},
+    {"source": "/ncm/:code", "destination": "/index.html"},
+    {"source": "/api", "destination": "/index.html"}
+  ],
   "headers": [
     {"source": "/(.*)", "headers": [
       {"key": "Content-Security-Policy", "value": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"},

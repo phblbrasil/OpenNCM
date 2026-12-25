@@ -3,30 +3,93 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>OpenNCM · Consulta de NCM do Brasil</title>
+  <meta name="description" content="Consulte códigos NCM do Brasil, descrições hierárquicas e atos legais da Receita Federal. Teste a API pública do OpenNCM.">
+  <title>OpenNCM · Consulta de NCM</title>
+  <link rel="preload" href="/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/estilo.css">
-  <script src="/busca.js" defer></script>
+  <script type="module" src="/busca.js"></script>
 </head>
 <body>
-  <header><nav><a class="marca" href="/"><i></i>Open<b>NCM</b></a>
-    <a href="#api">API</a><a href="/v1/ncm.json" download>Baixar JSON ↓</a>
-    <a href="https://github.com/phblbrasil/OpenNCM">GitHub ↗</a>
+  <header><nav class="wrap">
+    <a class="marca" href="/"><i aria-hidden="true"></i>OpenNCM</a>
+    <a id="consulta" href="/">Consulta</a>
+    <a id="docs" href="/api"><img alt="" src="/icons/code-xml.svg">API<span> Docs</span></a>
+    <a class="git" href="https://github.com/phblbrasil/OpenNCM">GitHub<img alt="" src="/icons/arrow-up-right.svg"></a>
   </nav></header>
-  <main>
-    <section>
-      <small>BRASIL &nbsp; / &nbsp; CLASSIFICAÇÃO FISCAL</small>
-      <h1>Consulta de NCM</h1>
-      <p id="data">Carregando a tabela brasileira…</p>
-      <label><span aria-hidden="true"></span><input type="search" placeholder="Busque por código ou descrição" maxlength="100" aria-label="Código ou descrição" disabled></label>
-      <div id="exemplos">Experimente <button>Café torrado</button><button>Medicamentos</button><button>8471</button></div>
-    </section>
-    <h2 id="total" aria-live="polite"></h2>
-    <div id="lista"></div>
-    <button id="mais" hidden>Mostrar mais resultados</button>
-    <details id="api"><summary>API pública</summary>
-      <p>Use oito dígitos sem pontos para obter o registro em JSON, com descrição original, hierarquia, vigência inicial e ato legal.</p>
-      <a href="/v1/ncm/09012100">GET /v1/ncm/09012100 ↗</a>
-    </details>
-    <footer>Projeto independente · Fonte <a href="https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/classificacao-fiscal-de-mercadorias/download-ncm-nomenclatura-comum-do-mercosul">Receita Federal / Classif ↗</a></footer>
+  <main class="wrap">
+    <div id="home" hidden>
+      <section class="hero">
+        <canvas aria-hidden="true" width="960" height="720"></canvas>
+        <div class="pesquisa">
+          <div class="etiqueta"><i></i>Nomenclatura Comum do Mercosul</div>
+          <h1>Consulta de NCM<em>.</em></h1>
+          <form id="busca" role="search">
+            <img alt="" src="/icons/search.svg">
+            <input type="search" placeholder="Código ou descrição do produto" maxlength="100" aria-label="Código ou descrição do produto" autocomplete="off">
+            <button class="primario">Buscar <img alt="" src="/icons/arrow-right.svg"></button>
+          </form>
+          <div class="exemplos">Exemplos<button>Café torrado</button><button>Medicamentos</button><button>8471</button></div>
+        </div>
+      </section>
+      <section class="tabela" id="resultados">
+        <div class="barra">
+          <h2>Tabela NCM</h2><span id="total" aria-live="polite">Carregando…</span>
+          <div class="filtro">
+            <img src="/icons/list-filter.svg" alt=""><span>Todos os capítulos</span><img src="/icons/chevron-down.svg" alt="">
+            <select aria-label="Filtrar por capítulo"><option value="">Todos os capítulos</option></select>
+          </div>
+          <a class="botao" href="/v1/ncm.json" download><img alt="" src="/icons/download.svg">Baixar JSON</a>
+        </div>
+        <div class="cabecalho grade"><span>Código NCM</span><span>Descrição</span><span>Capítulo</span></div>
+        <div id="lista"></div>
+        <div class="paginacao">
+          <button class="botao" id="anterior" aria-label="Página anterior"><img alt="" src="/icons/chevron-left.svg"></button>
+          <span id="pagina"></span>
+          <button class="botao" id="proxima" aria-label="Próxima página"><img alt="" src="/icons/chevron-right.svg"></button>
+        </div>
+      </section>
+    </div>
+    <article id="detalhe" hidden>
+      <a class="voltar" href="/"><img alt="" src="/icons/arrow-left.svg">Voltar à consulta</a>
+      <div class="etiqueta"><i></i>Detalhes da NCM</div>
+      <h1></h1>
+      <h2 id="descricao"></h2>
+      <div class="acoes"><button class="botao" id="copiar">Copiar código</button><a class="botao" id="json">Ver JSON</a><a class="primario" id="testar">Testar na API <img alt="" src="/icons/arrow-right.svg"></a></div>
+      <div class="paineis">
+        <section class="painel"><h2>Hierarquia da NCM</h2><ol></ol></section>
+        <section class="painel"><h2>Dados oficiais</h2><dl></dl></section>
+      </div>
+    </article>
+    <article id="api" hidden>
+      <div class="etiqueta"><i></i>OpenNCM / v1</div>
+      <h1>Documentação da API<em>.</em></h1>
+      <p>Consultas públicas em JSON, sem chave de acesso. Até 60 requisições por minuto por IP.</p>
+      <div class="paineis">
+        <section class="painel">
+          <h2>Endpoints</h2>
+          <button class="rota" data-rota="codigo"><b>GET</b> /v1/ncm/{codigo}</button>
+          <button class="rota" data-rota="tabela"><b>GET</b> /v1/ncm.json</button>
+          <form id="requisicao">
+            <label for="codigo">Código NCM</label>
+            <input id="codigo" inputmode="numeric" maxlength="10" value="09012100" required>
+            <p id="instrucao"></p>
+            <button class="primario"><img alt="" src="/icons/play.svg">Executar consulta</button>
+          </form>
+        </section>
+        <section class="painel terminal">
+          <div class="linha">cURL<button id="curl">Copiar</button></div>
+          <pre id="comando"></pre>
+          <div class="linha">Resposta <span id="http" role="status"></span></div>
+          <pre id="resposta">Execute a consulta para visualizar a resposta.</pre>
+          <a id="abrir">Abrir JSON completo ↗</a>
+        </section>
+      </div>
+      <h2>Como interpretar a resposta</h2>
+      <p><code>referencia</code> indica a data da tabela. Cada registro inclui o código em texto, a descrição original, a descrição completa com hierarquia, o início de vigência e o ato legal. A tabela inclui <code>itens</code>, <code>fonte</code> e <code>sha256_fonte</code>.</p>
+      <p><b>200</b> Consulta realizada · <b>404</b> Código ausente · <b>429</b> Limite excedido. Aguarde a próxima janela de um minuto.</p>
+    </article>
+    <p role="alert" id="erro" hidden></p>
   </main>
-</body></html>
+  <footer class="wrap"><a href="https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/classificacao-fiscal-de-mercadorias/download-ncm-nomenclatura-comum-do-mercosul">Fonte · Receita Federal / Classif ↗</a><span id="data"></span><a href="https://pedrobrasil.com.br">Pedro Brasil ↗</a></footer>
+</body>
+</html>
