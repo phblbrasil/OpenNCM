@@ -153,3 +153,20 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; font:14px/1.6 monospace; col
   .marca { font-size:18px }
   .filtro,.barra .botao { padding:7px; gap:4px }
 }
+fieldset { padding:0; margin:0; border:0; min-width:0 }
+#cap { width:100%; padding:12px; border:1px solid var(--line); border-radius:7px; background:white }
+#filtros label { min-width:0 }
+#filtros input[type=number] { margin-top:8px }
+#resposta { max-height:580px; overflow:auto }
+.exemplos-api,.trilha { display:flex; flex-wrap:wrap; align-items:center; gap:12px; font-size:14px }
+.exemplos-api { margin:20px 0 40px }
+.exemplos-api a { border-bottom:2px solid var(--accent); font-weight:700 }
+.trilha { padding-top:32px; color:var(--muted); gap:8px }
+.trilha + article { padding-top:26px }
+.item-ncm { display:grid; grid-template-columns: minmax(110px, 16%) 1fr; gap:12px; padding:18px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere }
+.item-ncm:hover { background:white }
+#descricao { overflow-wrap:anywhere }
+@media(max-width:560px) {
+  .item-ncm { grid-template-columns:1fr; gap:5px }
+  .trilha { font-size:12px }
+}

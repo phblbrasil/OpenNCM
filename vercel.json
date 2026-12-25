@@ -1,10 +1,11 @@
 {
   "buildCommand": "node build.mjs",
   "outputDirectory": "dist",
+  "cleanUrls": true,
+  "redirects": [{"source": "/api/buscar", "destination": "/v1/ncm", "permanent": false}],
   "rewrites": [
-    {"source": "/v1/ncm/:code([0-9]{8})", "destination": "/v1/ncm/:code.json"},
-    {"source": "/ncm/:code", "destination": "/index.html"},
-    {"source": "/api", "destination": "/index.html"}
+    {"source": "/v1/ncm", "destination": "/api/buscar"},
+    {"source": "/v1/ncm/:code([0-9]{8})", "destination": "/v1/ncm/:code.json"}
   ],
   "headers": [
     {"source": "/(.*)", "headers": [
@@ -12,6 +13,11 @@
       {"key": "X-Content-Type-Options", "value": "nosniff"},
       {"key": "Referrer-Policy", "value": "no-referrer"}
     ]},
-    {"source": "/v1/(.*)", "headers": [{"key": "Access-Control-Allow-Origin", "value": "*"}]}
+    {"source": "/v1/(.*)", "headers": [
+      {"key": "Access-Control-Allow-Origin", "value": "*"},
+      {"key": "Access-Control-Allow-Methods", "value": "GET, HEAD, OPTIONS"},
+      {"key": "X-Robots-Tag", "value": "noindex"}
+    ]},
+    {"source": "/indice.json", "headers": [{"key":"X-Robots-Tag","value":"noindex"}]}
   ]
 }
