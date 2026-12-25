@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const { referencia, itens } = JSON.parse(readFileSync("dados.json", "utf8"));
+const tabela = JSON.parse(readFileSync("dados.json", "utf8"));
+const { referencia, itens } = tabela;
 cpSync("site", "dist", { recursive: true });
 mkdirSync("dist/v1/ncm", { recursive: true });
 const indice = [];
@@ -10,4 +11,4 @@ for (const item of itens) {
   indice.push([item.codigo, item.descricao_completa]);
 }
 writeFileSync("dist/indice.json", JSON.stringify({ referencia, indice }));
-writeFileSync("dist/v1/ncm.json", JSON.stringify({ referencia, itens }));
+writeFileSync("dist/v1/ncm.json", JSON.stringify(tabela));

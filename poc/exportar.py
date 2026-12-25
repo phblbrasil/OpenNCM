@@ -2,12 +2,12 @@ from datetime import date
 import json
 import sqlite3
 
-from atualizar import PASTA, validar
+from atualizar import PASTA, URL, validar
 
 
 def exportar(banco):
-    referencia, bruto = banco.execute("""
-        SELECT referencia, bruto FROM coletas JOIN arquivos USING (sha)
+    referencia, bruto, sha = banco.execute("""
+        SELECT referencia, bruto, sha FROM coletas JOIN arquivos USING (sha)
         ORDER BY id DESC LIMIT 1
     """).fetchone()
     itens = validar(bruto, date.fromisoformat(referencia))
@@ -25,7 +25,8 @@ def exportar(banco):
                           (codigo, item["Descricao"], " › ".join(caminho), item["Data_Inicio"], ato))
     banco.row_factory = sqlite3.Row
     linhas = banco.execute("SELECT * FROM nomenclatura WHERE length(codigo)=8 ORDER BY codigo")
-    dados = {"referencia": referencia, "itens": [dict(linha) for linha in linhas]}
+    dados = {"referencia": referencia, "fonte": URL, "sha256_fonte": sha,
+             "itens": [dict(linha) for linha in linhas]}
     destino = PASTA.parent / "dados.json"
     temporario = destino.with_suffix(".tmp")
     temporario.write_text(json.dumps(dados, ensure_ascii=False, indent=1), encoding="utf8")
