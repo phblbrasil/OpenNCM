@@ -17,7 +17,7 @@ O objetivo é disponibilizar uma API pública de consulta, um portal em portugu�
 Projeto em planejamento. A prioridade é validar a obtenção e atualização da base oficial. A escolha da stack do portal, API e armazenamento será feita após essa investigação.
 
 - [Pesquisa de fontes e histórico](docs/fontes-e-historico.md)
-- [Plano de atualização](docs/atualizacao.md)
+- [Plano de atualização e prova de conceito local](docs/atualizacao.md#prova-de-conceito-local)
 
 A fonte primária é o [Classif da Receita Federal](https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/classificacao-fiscal-de-mercadorias/classif). O OpenNCM é uma iniciativa independente.
 

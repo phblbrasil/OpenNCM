@@ -39,12 +39,50 @@ A ausência de um código em uma captura diária é evidência de retirada obser
 ## Entregas e decisões
 
 - [ ] Validar condições de redistribuição, atribuição e licença dos dados.
-- [ ] Obter primeira captura com metadados completos e documentar a validação.
+- [x] Obter primeira captura com metadados completos e documentar a validação.
 - [ ] Provar obtenção histórica em lote ou definir reconstrução por fontes oficiais.
 - [ ] Definir cobertura inicial e como expor lacunas.
-- [ ] Prototipar coleta, validação e geração de diferenças.
+- [x] Prototipar coleta, validação e geração de diferenças.
 - [ ] Escolher como armazenar capturas imutáveis e versões publicadas.
 - [ ] Escolher arquitetura da API e portal.
 - [ ] Publicar arquivos de dados abertos, API e portal.
 
 A execução diária poderá ser feita pelo GitHub Actions ou outro agendador. A decisão de implantação depende dos testes de carga, tamanho das versões e requisitos de disponibilidade.
+
+## Prova de conceito local
+
+Requer Python 3.12 com biblioteca padrão. A coleta usa UTC−03 para a data de Brasília. Execute a partir da raiz do repositório.
+
+~~~powershell
+python poc/atualizar.py
+python poc/teste.py -v
+.\poc\agendar.ps1
+~~~
+
+O primeiro comando baixa o JSON vigente. O segundo reproduz cenários em memória a partir da captura local. O terceiro testa a execução pelo Agendador de Tarefas do Windows e remove a tarefa temporária ao terminar.
+
+Para ativar a rotina diária opcional no Windows, execute o comando abaixo com o relógio local em horário de Brasília. A tarefa usa a sessão do usuário, às 03h locais, com execução posterior se o horário for perdido. O computador precisa estar disponível com o usuário conectado.
+
+~~~powershell
+.\poc\agendar.ps1 -Diario
+~~~
+
+Para desativar, use o comando abaixo.
+
+~~~powershell
+Unregister-ScheduledTask -TaskName OpenNCM-Diario
+~~~
+
+O arquivo local ignorado pelo Git em `.coletas/ncm.sqlite` guarda os bytes originais por SHA-256 em arquivos e o histórico de verificações em coletas. A coluna versao identifica o conteúdo dos registros, ordenado por código e campo. A coluna diferencas lista códigos incluídos, retirados e campos alterados. O teste usa SQLite como armazenamento experimental. A coleta falha com saída diferente de zero se a resposta for inválida. A tarefa diária permite verificar o resultado pelo Agendador.
+
+### Resultado em 25/12/2026
+
+Duas coletas reais às 17h42 e 17h43 UTC, a segunda pelo Agendador, produziram duas verificações, um arquivo e uma versão para 15.157 registros, incluindo 10.516 subitens. SHA-256 do arquivo original em ambas as execuções:
+
+~~~text
+1f8376b155d782a13cefc26dd069a1206f6e83506fb7b9d9b87299cfe5ea5000
+~~~
+
+Os quatro testes cobrem reordenação, mudança de cabeçalho, inclusão, retirada, descrição, ato, vigência, resposta 503, truncamento, duplicação, mudança de contrato e variação excessiva. As alterações foram simuladas. A execução real cobriu um único dia.
+
+Limites experimentais para revisão manual incluem 96 capítulos, pelo menos 10 mil subitens, referência do dia e até 5% de alterações. A checagem de hierarquia cobre a existência do capítulo. Uma omissão menor pode passar por esses limites. Alertas externos, reconciliação de dias perdidos e validação de toda a árvore ficam para a avaliação seguinte.

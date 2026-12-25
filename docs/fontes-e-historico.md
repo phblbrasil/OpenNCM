@@ -59,3 +59,24 @@ Não foi localizado, na documentação consultada, um endpoint público document
 A vigência de um registro, a publicação de seu ato legal e a observação pelo OpenNCM são datas distintas. Um código de oito dígitos pode ser reutilizado com outro significado. Cada descrição e intervalo precisam de uma versão própria.
 
 O projeto deverá documentar a origem de cada campo, a precisão temporal e as condições de reutilização e atribuição das fontes antes da redistribuição.
+
+## 3. Como obter a série desde 1996
+
+A Receita confirma que o Classif reúne os textos legais desde 1996. A seção 7 do manual documenta filtros combináveis por ato, período, código e descrição. O resultado inclui vigências e dados de publicação. O exemplo da posição 84.71 distingue 01/01/1996 a 12/11/1997 e 13/11/1997 a 31/12/2001 com a mesma descrição. Deduplicar por código e texto apagaria uma transição. [Comunicado da Receita](https://www.gov.br/siscomex/pt-br/noticias/noticias-siscomex-exportacao/comunicados/exportacao-no-2018-092) · [Manual do Classif, seção 7](https://www.gov.br/siscomex/pt-br/arquivos-e-imagens/2021/07/ClassifManualdoUsuariov5.0.pdf#page=27)
+
+O download vigente exclui códigos passados e futuros. O serviço TTCE fornece tratamentos tributários por data. Na nova tentativa com Accept application/json, a rota api-docs da calculadora devolveu HTML do Portal RTC. Isso deixa a cobertura da calculadora em aberto. O Comex Stat usa NBM nas estatísticas de 1996, o que impede usá-las para enumerar as NCM daquele ano. [Download do Classif](https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/classificacao-fiscal-de-mercadorias/download-ncm-nomenclatura-comum-do-mercosul) · [Estatísticas brasileiras](https://www.gov.br/pt-br/servicos/consultar-estatisticas-oficiais-do-comercio-exterior-de-bens-brasileiro)
+
+### Minuta para o SIC da Receita Federal
+
+O canal indicado é o [Serviço de Informação ao Cidadão da Receita](https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/servico-de-informacao-ao-cidadao), pelo [Fala.BR](https://falabr.cgu.gov.br/). Minuta para envio pelo interessado.
+
+> Solicito acesso à base histórica da Nomenclatura Comum do Mercosul aplicada no Brasil, mantida no Classif, desde 01/01/1996 até a data de extração. Solicito cópia dos registros existentes em formato eletrônico estruturado disponível, incluindo códigos extintos e reutilizados, todos os níveis hierárquicos, textos originais em português por período, datas de início e fim, identificadores dos atos de criação, alteração e extinção e respectivas datas de publicação, conforme disponíveis.
+>
+> Se houver arquivos por período ou serviço de consulta em lote, solicito os endereços e a documentação de acesso. Solicito também o dicionário de dados, a indicação de lacunas conhecidas e as orientações existentes sobre reutilização, redistribuição e atribuição da fonte. Havendo limitações para parte dos campos, solicito acesso aos demais registros disponíveis.
+
+### Critérios para aceitar uma entrega
+
+1. Inventariar períodos e totais por capítulo e nível. Solicitar os totais de controle da fonte quando disponíveis. Verificar registros ativos no primeiro dia e cruzar a última data comum com o JSON vigente.
+2. Conferir os dois lados de cada transição. Reproduzir o caso 84.71 e o desdobramento de 2707.50.00 em 2707.50.10 e 2707.50.90 em janeiro de 2019, conferindo o ato aplicável. [NT 2016.003 v1.50, página 4](https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?AspxAutoDetectCookieSupport=1&conteudo=nklBdgK4s1E%3D#page=4)
+3. Verificar intervalos sobrepostos, hiatos, reutilizações, mudanças de redação e alterações apenas de ato. Comparar amostras no histórico do Classif por capítulo e revisão.
+4. Se a entrega for parcial, reconstruir a partir de uma tabela integral datada e aplicar cada ato modificador em ordem de vigência. Registrar retificações e períodos sem comprovação. Sem base inicial e sequência comprovada de atos, classificar o trecho como parcial. Uma busca sem resultado nesses trechos deve indicar cobertura desconhecida.
