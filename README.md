@@ -16,7 +16,7 @@ O objetivo é disponibilizar uma API pública de consulta, um portal em portugu�
 
 O [portal](https://openncm.pedrobrasil.com.br) consulta uma captura datada da tabela brasileira. A busca roda no navegador. A API pública oferece [consulta por código](https://openncm.pedrobrasil.com.br/v1/ncm/09012100) e [tabela em JSON](https://openncm.pedrobrasil.com.br/v1/ncm.json). O campo descricao reproduz o texto da fonte e descricao_completa reúne os níveis encontrados por prefixo. A cobertura histórica está em investigação.
 
-Para gerar o site a partir de dados.json, execute `node build.mjs` em uma saída dist nova e sirva dist. A Vercel configura o caminho sem extensão para os arquivos JSON. Para atualizar a captura local, execute `python poc/atualizar.py` e depois `python poc/exportar.py`. Confira as diferenças em dados.json antes de publicar na main. A tarefa do Windows automatiza apenas a coleta local.
+Para gerar o site a partir de dados.json, execute `node build.mjs` em uma saída dist nova e sirva dist. A Vercel configura o caminho sem extensão para os arquivos JSON. Para atualizar a captura local, execute `python poc/atualizar.py` e depois `python poc/exportar.py`. Confira as diferenças em dados.json antes de publicar na main. A atualização diária em produção usa [GitHub Actions](.github/workflows/ncm.yml). Consulte a [política de segurança](SECURITY.md) para revisão e recuperação.
 
 - [Pesquisa de fontes e histórico](docs/fontes-e-historico.md)
 - [Plano de atualização e prova de conceito local](docs/atualizacao.md#prova-de-conceito-local)

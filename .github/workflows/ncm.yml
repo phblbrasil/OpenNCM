@@ -1,0 +1,40 @@
+name: Atualização da NCM
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: classif-producao
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    if: github.ref == 'refs/heads/main' && github.repository == 'phblbrasil/OpenNCM'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Coletar e validar a tabela de Brasília
+        run: |
+          python3 poc/atualizar.py
+          python3 poc/teste.py
+          python3 poc/exportar.py
+          python3 poc/producao.py validar
+          node build.mjs
+      - name: Publicar somente os dados validados
+        run: |
+          if ! git diff --quiet -- dados.json; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add -- dados.json
+            git commit -m "Atualiza tabela brasileira do Classif" -- dados.json
+            git push origin HEAD:main
+          fi
+      - name: Conferir a tabela servida pela Vercel
+        run: python3 poc/producao.py verificar
