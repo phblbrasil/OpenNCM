@@ -21,6 +21,7 @@ const limitar = (texto, max) => texto.length > max ? texto.slice(0, max - 1).tri
 
 // O diretório gerado deve perder também os códigos extintos entre builds.
 cpSync("site", "dist", { recursive: true });
+cpSync(new URL(import.meta.resolve("@vercel/analytics")), "dist/vercel-analytics.mjs");
 for (const pasta of ["dist/v1/ncm", "dist/ncm", "dist/capitulo"]) {
   mkdirSync(pasta, { recursive: true });
   for (const arquivo of readdirSync(pasta)) {
