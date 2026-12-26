@@ -45,7 +45,10 @@ function pagina(rota, titulo, descricao, corpo, tipo, trilha = []) {
     corpo = `<div class="trilha" aria-label="Caminho de navegação">${navegacao}</div>` + corpo;
   }
   const schema = JSON.stringify({ "@context": "https://schema.org", "@graph": entidades }).replaceAll("<", "\\u003c");
-  const tags = `<title>${nome}</title>
+  const verificacao = rota === "/" ? `
+  <meta name="google-site-verification" content="w5qAxC0jDRf5Ss9fAHl1jeaIMz8tZqTd4fhmTfqBbnI">
+  <meta name="msvalidate.01" content="DC43A1BE558FB57EA14F454B6F269BCC">` : "";
+  const tags = `<title>${nome}</title>${verificacao}
   <meta name="description" content="${resumo}">
   <link rel="canonical" href="${url}">
   <meta property="og:type" content="website">
