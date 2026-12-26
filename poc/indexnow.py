@@ -42,6 +42,28 @@ def mudancas(antes, depois):
                   if anterior.get(rota) != atual.get(rota))
 
 
+def mudancas_ipi(antes, depois, codigos):
+    urls = {ORIGEM + "/tipi"}
+    for codigo in codigos:
+        if antes.get(codigo) != depois.get(codigo):
+            urls.add(ORIGEM + "/ncm/" + codigo)
+    return urls
+
+
+def notificacoes_ipi(codigos):
+    arquivo = "tributos/ipi.json"
+    ref = "origin/indexnow-confirmado"
+    anterior = {}
+    atual = json.loads(Path(arquivo).read_bytes())
+    if subprocess.check_output(["git", "ls-tree", ref, "--", arquivo]):
+        versao = json.loads(subprocess.check_output(["git", "show", ref + ":" + arquivo]))["ultima"]
+        if versao == atual["ultima"]:
+            return set()
+        anterior = json.loads((Path("tributos/ipi") / (versao + ".json")).read_bytes())["itens"]
+    nova = json.loads((Path("tributos/ipi") / (atual["ultima"] + ".json")).read_bytes())["itens"]
+    return mudancas_ipi(anterior, nova, codigos)
+
+
 def enviar(urls):
     if not urls:
         print("Sem mudanças nas NCMs. Nenhuma notificação.")
@@ -65,5 +87,10 @@ if __name__ == "__main__":
     base = subprocess.check_output(["git", "show", "origin/indexnow-confirmado:dados.json"])
     antes = indexar(json.loads(base))
     depois = indexar(json.loads(Path("dados.json").read_bytes()))
-    if enviar(mudancas(list(antes.values()), list(depois.values()))):
+    urls = sorted(set(mudancas(list(antes.values()), list(depois.values()))) | notificacoes_ipi(depois))
+    for inicio in range(0, len(urls), 10000):
+        enviar(urls[inicio:inicio+10000])
+    if urls:
         (Path(os.environ["RUNNER_TEMP"]) / "indexnow-aceito").touch()
+    else:
+        print("Sem alterações nas fichas ou na TIPI.")

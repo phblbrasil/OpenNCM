@@ -2,6 +2,7 @@
   "buildCommand": "node build.mjs",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "functions": { "api/buscar.mjs": { "includeFiles": "tributos/**/*.json" } },
   "redirects": [{"source": "/api/buscar", "destination": "/v1/ncm", "permanent": false}],
   "rewrites": [
     {"source": "/v1/ncm", "destination": "/api/buscar"},

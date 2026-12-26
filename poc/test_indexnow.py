@@ -11,6 +11,12 @@ def tabela(n):
 
 
 class IndexNow(unittest.TestCase):
+    def test_ipi(self):
+        antes = {"01012100": 0, "01012900": 5}
+        depois = {"01012100": 0, "01012900": 7}
+        self.assertEqual(ix.mudancas_ipi(antes, depois, depois),
+                         {ix.ORIGEM + "/tipi", ix.ORIGEM + "/ncm/01012900"})
+
     def test_paginas(self):
         antes, depois = tabela(101), tabela(101)
         depois[-1]["descricao_completa"] = "Animais › Novo"

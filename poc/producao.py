@@ -26,14 +26,14 @@ def validar_mudancas(anterior, nova):
         raise ValueError("Revisar a data ou a variação acima de 5% antes de publicar")
 
 
-def verificar_publicacao(esperada):
+def verificar_publicacao(esperada, url=URL):
     for tentativa in range(15):
         if tentativa:
             time.sleep(20)
         try:
-            with urlopen(URL, timeout=12) as resposta:
+            with urlopen(url, timeout=12) as resposta:
                 if json.load(resposta) == esperada:
-                    print("Produção confirmada", esperada["referencia"])
+                    print("Produção confirmada", url)
                     return
         except (OSError, ValueError) as erro:
             print(erro)
@@ -47,5 +47,11 @@ if __name__ == "__main__":
         validar_mudancas(json.loads(base), atual)
     elif sys.argv[1] == "verificar":
         verificar_publicacao(atual)
+    elif sys.argv[1] == "tipi":
+        indice = json.loads(Path("tributos/ipi.json").read_bytes())
+        base_url = "https://openncm.pedrobrasil.com.br/v1/"
+        verificar_publicacao(indice, base_url + "tributos/ipi.json")
+        arquivo = "tributos/ipi/" + indice["ultima"] + ".json"
+        verificar_publicacao(json.loads(Path(arquivo).read_bytes()), base_url + arquivo)
     else:
-        raise SystemExit("Use validar ou verificar")
+        raise SystemExit("Use validar, verificar ou tipi")

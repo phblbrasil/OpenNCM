@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { filtrar, normalizar } from "../site/filtros.mjs";
+import { tributos } from "../tributos.mjs";
 
 const { referencia, itens } = JSON.parse(readFileSync(new URL("../dados.json", import.meta.url), "utf8"));
 const registros = itens.map(item => ({
@@ -38,7 +39,9 @@ export function buscar(request) {
   return Response.json({
     referencia, total: resultados.length, pagina: Number(pagina), limite: Number(limite),
     paginas: Math.ceil(resultados.length / Number(limite)),
-    itens: resultados.slice(inicio, inicio + Number(limite)).map(r => r.item)
+    itens: resultados.slice(inicio, inicio + Number(limite)).map(r => ({
+      ...r.item, tributos: tributos(r.codigo)
+    }))
   }, { headers: { "Cache-Control": "public, max-age=60, s-maxage=600" } });
 }
 

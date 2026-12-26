@@ -85,7 +85,7 @@ p { max-width:78ch; color:#52524d; line-height:1.7; margin:14px 0; overflow-wrap
 ol { padding-left:22px }
 li { padding:9px 0 9px 8px }
 li::marker { color:#a14f00; font-weight:800 }
-li:last-child,dd { font-weight:750 }
+ol li:last-child,dd { font-weight:750 }
 dt { color:var(--muted); font-size:13px }
 dd { margin-bottom:16px }
 #detalhe:not(.pronto)>:not(.voltar,.etiqueta) { display:none }
@@ -169,4 +169,22 @@ fieldset { padding:0; margin:0; border:0; min-width:0 }
 @media(max-width:560px) {
   .item-ncm { grid-template-columns:1fr; gap:5px }
   .trilha { font-size:12px }
+}
+.ipi { margin:28px 0; border-top:3px solid var(--accent) }
+.ipi-topo,.tipi-busca { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap }
+.ipi h2 { font-size:clamp(24px,4vw,36px); line-height:1.2; margin:8px 0 }
+.ipi a { font-size:14px; font-weight:700; text-decoration:underline; text-underline-offset:4px }
+.ipi p { max-width:none; font-size:14px; margin:14px 0 0 }
+.ipi h3 { font-size:16px; margin:18px 0 10px }
+.ipi ul { padding:0; margin:0 }
+.ipi li { display:grid; grid-template-columns:60px 1fr auto; gap:14px; border-top:1px solid var(--line); padding:16px 0; font-size:15px }
+.ipi li b { color:#894300 }
+.tipi-busca { max-width:700px; margin-top:24px }
+.tipi-busca input { flex:1; min-width:180px; padding:14px; border:1px solid var(--line); border-radius:8px }
+#api code { overflow-wrap:anywhere }
+@media(max-width:560px) {
+  .git { display:none }
+  .ipi li { grid-template-columns:1fr auto; gap:6px }
+  .ipi li span { grid-area:2/1/3/3 }
+  .tipi-busca button { justify-content:center; width:100% }
 }

@@ -13,6 +13,7 @@
   <header><nav class="wrap">
     <a class="marca" href="/"><i aria-hidden="true"></i>OpenNCM</a>
     <a id="consulta" href="/">Consulta</a>
+    <a href="/tipi">TIPI</a>
     <a id="docs" href="/api"><img alt="" src="/icons/code-xml.svg">API<span> Docs</span></a>
     <a class="git" href="https://github.com/phblbrasil/OpenNCM">GitHub<img alt="" src="/icons/arrow-up-right.svg"></a>
   </nav></header>
@@ -57,6 +58,7 @@
       <div class="etiqueta"><i></i>Detalhes da NCM</div>
       <!-- resumo -->
       <div class="acoes"><button class="botao" id="copiar">Copiar código</button><a class="botao" id="json" href="/v1/ncm/{{codigo}}">Ver JSON</a><a class="primario" id="testar" href="/api?codigo={{codigo}}">Testar na API <img alt="" src="/icons/arrow-right.svg"></a></div>
+      <!-- tributos -->
       <div class="paineis">
         <section class="painel"><h2>Hierarquia da NCM</h2><ol><!-- hierarquia --></ol></section>
         <section class="painel"><h2>Dados oficiais</h2><dl><!-- dados --></dl></section>
@@ -74,6 +76,7 @@
           <button class="rota" data-rota="codigo"><b>GET</b> /v1/ncm/{codigo}</button>
           <button class="rota" data-rota="busca"><b>GET</b> /v1/ncm</button>
           <button class="rota" data-rota="tabela"><b>GET</b> /v1/ncm.json</button>
+          <button class="rota" data-rota="ipi"><b>GET</b> /v1/tributos/ipi.json</button>
           <form id="requisicao">
             <fieldset id="individual">
               <label for="codigo">Código NCM</label>
@@ -109,6 +112,11 @@
         <a href="/api?chapter=09&page=2&limit=5">Capítulo 09 · página 2</a>
         <a href="/api?search=cafe+torrado&chapter=09&page=1&limit=1">Combinar filtros</a>
       </div>
+      <h2>IPI e versões da TIPI</h2>
+      <p>As consultas por código e a busca paginada incluem <code>tributos.ipi</code>. O campo <code>aliquota_percentual</code> usa pontos percentuais. O valor 2.6 representa 2,6%. Zero é uma alíquota. Com valor nulo, leia <code>situacao</code> para distinguir <code>nao_tributado</code> de <code>sem_correspondencia</code>.</p>
+      <p>Cada item de <code>excecoes</code> mantém o identificador Ex, a descrição e o tratamento específico. A data do Classif é independente da edição da TIPI. Consulte as notas antes de aplicar a linha básica.</p>
+      <p>O catálogo de IPI retorna <code>ultima</code> e <code>versoes</code>. Baixe a edição completa em <code>/v1/tributos/ipi/{versao}.json</code> e procure o código de oito dígitos em <code>itens</code>. O arquivo <code>/v1/ncm.json</code> permanece exclusivo do Classif.</p>
+      <div class="exemplos-api"><a href="/api?codigo=22011000">IPI com duas exceções</a><a href="/api?codigo=09012100">Alíquota zero</a><a href="/api?codigo=10062010">Não tributado</a><a href="/tipi">Ver edições</a></div>
       <h2>Como interpretar a resposta</h2>
       <p><code>referencia</code> indica a data da tabela. Cada registro inclui o código em texto, a descrição original, a descrição completa com hierarquia, o início de vigência e o ato legal. A tabela inclui <code>itens</code>, <code>fonte</code> e <code>sha256_fonte</code>.</p>
       <p><b>200</b> Consulta realizada · <b>400</b> Parâmetros inválidos · <b>404</b> Código ausente · <b>429</b> Limite excedido. Aguarde a próxima janela de um minuto.</p>

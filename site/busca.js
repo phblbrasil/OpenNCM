@@ -166,6 +166,9 @@ function documentacao() {
     } else if (rota === "codigo") {
       url.pathname += "/" + codigo;
       $("#instrucao").textContent = "Informe os oito dígitos, com ou sem pontos.";
+    } else if (rota === "ipi") {
+      url.pathname = "/v1/tributos/ipi.json";
+      $("#instrucao").textContent = "Lista as edições publicadas, da mais recente para a mais antiga.";
     } else {
       url.pathname += ".json";
       $("#instrucao").textContent = "Retorna todos os códigos. A prévia mostra os dois primeiros.";
@@ -221,6 +224,7 @@ function documentacao() {
 
 try {
   if (caminho === "/api") documentacao();
+  else if (caminho === "/tipi") $('nav a[href="/tipi"]').ariaCurrent = "page";
   else if (location.hash === "#api") location.replace("/api");
   else if (caminho.startsWith("/ncm/")) await detalhe(caminho.slice(5));
   else if ($("#home")) await consulta();

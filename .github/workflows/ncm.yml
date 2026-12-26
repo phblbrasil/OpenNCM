@@ -31,6 +31,7 @@ jobs:
           python3 poc/exportar.py
           python3 poc/producao.py validar
           node build.mjs
+          node --test poc/test_tributos.mjs
       - name: Publicar somente os dados validados
         run: |
           if ! git diff --quiet -- dados.json; then
@@ -41,7 +42,9 @@ jobs:
             git push origin HEAD:main
           fi
       - name: Conferir a tabela servida pela Vercel
-        run: python3 poc/producao.py verificar
+        run: |
+          python3 poc/producao.py verificar
+          python3 poc/producao.py tipi
       - name: Notificar o IndexNow após confirmar produção
         run: |
           python3 poc/indexnow.py
