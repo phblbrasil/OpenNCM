@@ -16,6 +16,8 @@ O objetivo é disponibilizar uma API pública de consulta, um portal em portugu�
 
 ### API pública
 
+Os [Ex-tarifários de BK e BIT](https://openncm.pedrobrasil.com.br/ex-tarifarios) aparecem em `tributos.ii.ex_tarifarios` com link para as descrições técnicas por NCM. Consulte [fontes, contrato e alertas](docs/ex.md).
+
 O [Imposto de Importação](https://openncm.pedrobrasil.com.br/ii) reúne TEC, tarifas brasileiras e exceções por NCM em `tributos.ii`. Consulte [fontes, limites e versionamento](docs/ii.md).
 
 O [Imposto Seletivo](https://openncm.pedrobrasil.com.br/is) está disponível nas fichas e na busca paginada em `tributos.is`, com linhas de NCM e Ex da TIPI, percentuais, regras, valores específicos e classes de NF-e. Confira [as fontes, a vigência e o contrato](docs/is.md).

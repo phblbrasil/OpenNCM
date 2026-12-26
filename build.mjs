@@ -1,6 +1,6 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { catalogo, edicao, tabelaIPI, tributos, catalogoSVRS, svrs, vigente } from "./tributos.mjs";
-import { catalogoIS, tabelaIS, importacao, tabelaII, catalogoII } from "./tributos.mjs";
+import { catalogoIS, tabelaIS, importacao, tabelaII, catalogoII, tabelaEx, catalogoEx, exTarifarios } from "./tributos.mjs";
 
 const origem = "https://openncm.pedrobrasil.com.br";
 const tabela = JSON.parse(readFileSync("dados.json", "utf8"));
@@ -77,7 +77,7 @@ function tratamento(ipi) {
 function painelIPI(ipi) {
   const linhas = ipi.excecoes.map(ex => `<li><b>Ex ${escapar(ex.ex)}</b>
     <span>${escapar(ex.descricao)}</span><strong>${tratamento(ex)}</strong></li>`).join("");
-  return `<section class="painel ipi" aria-label="Imposto sobre Produtos Industrializados">
+  return `<section id="ipi" class="painel ipi" aria-label="Imposto sobre Produtos Industrializados">
     <div class="ipi-topo"><div><div class="etiqueta"><i></i>IPI · Linha básica</div>
     <h2>${tratamento(ipi)}</h2></div><a href="/tipi">${escapar(ipi.edicao)} →</a></div>
     ${linhas ? `<h3>Exceções da TIPI (${ipi.excecoes.length})</h3><ul>${linhas}</ul>` : ""}
@@ -113,7 +113,7 @@ function painelReforma(tributo) {
       ${c.vinculos.map(detalheVinculo).join("")}</details>${linkLegal(c.legislacao)}
     </section>`;
   });
-  return `<section class="painel ipi reforma">
+  return `<section id="ibs-cbs" class="painel ipi reforma">
     <div class="ipi-topo"><div class="etiqueta"><i></i>SVRS · NF-e · ${data}</div><a href="/ibs-cbs">Tabela e versões →</a></div>
     <h2>IBS e CBS</h2>
     ${grupos.length ? "" : "<strong>Sem vínculo explícito nos anexos consultados.</strong>"}
@@ -124,6 +124,26 @@ const dataBR = dia => dia.split("-").reverse().join("/");
 const intervaloVigencia = r => dataBR(r.inicio) + (r.fim ? " a " + dataBR(r.fim) : " em diante");
 const rotulosIS = { futura: "Vigência futura", vigente: "Na tabela vigente",
   encerrada: "Vigência encerrada", sem_linha: "Sem linha na NCMIS" };
+
+function painelEx(resumo) {
+  if (!resumo.url) return "";
+  const {codigo, vigentes, futuros} = exTarifarios(resumo.codigo, referencia);
+  const registros = [...vigentes, ...futuros];
+  if (!registros.length) return "";
+  return `<section id="ex-tarifarios">
+    <div class="ipi-topo"><h3>Ex-tarifários · ${resumo.tipos.join(" e ")}</h3><a href="/ex-tarifarios">Base e versões →</a></div>
+    <p>Arquivo de ${dataBR(resumo.arquivo_modificado_em)} · ${vigentes.length} no prazo · ${futuros.length} futuros</p>
+    <p>Compare todas as especificações do bem com o texto do Ex. A redução depende desse enquadramento e das demais condições legais.</p>
+    ${resumo.alertas ? '<p class="aviso-ex">Há registros que exigem conferência dos atos antes de aplicar qualquer redução.</p>' : ""}
+    ${registros.length > 1 ? '<input type="search" id="filtrar-ex" placeholder="Número do Ex ou característica técnica" aria-label="Filtrar Ex desta NCM"><p id="quantidade-ex" role="status"></p>' : ""}
+    <div class="lista-ex">${registros.map(r => `<details class="classe" data-ex="${r.ex}" ${registros.length === 1 ? "open" : ""}>
+      <summary>${r.tipo} · Ex ${r.ex} · ${r.inicio > referencia ? "Futuro · " : ""}${r.alerta ? "Conferir atos" : "II condicional de 0%"}<span>${escapar(limitar(r.descricao, 110))}</span></summary>
+      ${r.alerta ? '<p class="aviso-ex">' + escapar(r.alerta) + '</p>' : ""}
+      ${(r.interrupcoes ?? []).map(i => "<p>" + escapar([dataBR(i.data), i.motivo, i.ato].filter(Boolean).join(" · ")) + "</p>").join("")}
+      <p>${escapar(r.descricao)}</p><b>${intervaloVigencia(r)}</b>
+      <small>${escapar(r.ato)}<br>Inclusão · ${escapar(r.inclusao)}</small></details>`).join("")}</div>
+    <div class="exemplos-api"><a href="${resumo.url}">JSON da NCM</a><a href="/api?ex=${codigo}">Testar na API</a></div></section>`;
+}
 
 function painelII(ii) {
   const taxa = valor => valor == null ? "Sem registro" : percentual.format(valor) + "%";
@@ -149,7 +169,8 @@ function painelII(ii) {
     ${ii.tabelas_aeronauticas.length ? "<p>Setor aeronáutico · Confira o Anexo III, tabela " + ii.tabelas_aeronauticas.join(" e ") + ".</p>" : ""}
     ${grupo(ii.excecoes, "Exceções na referência de " + data)}
     ${grupo(ii.excecoes_futuras, "Exceções futuras")}
-    <a href="/ii#anexos">Condições dos anexos e fonte oficial →</a></section>`;
+    <a href="/ii#anexos">Condições dos anexos e fonte oficial →</a>
+    ${painelEx(ii.ex_tarifarios)}</section>`;
 }
 
 function linhaIS(r) {
@@ -164,7 +185,7 @@ function linhaIS(r) {
 function painelIS(is) {
   const classes = is.previa_nfe?.classificacoes ?? is.classificacoes_nfe;
   const lista = classes.map(c => `<p><a href="/is#is-${c.cClassTribIS}">${c.CSTIS} · ${c.cClassTribIS}</a> — ${escapar(c.nome)}</p>`).join("");
-  return `<section class="painel ipi seletivo">
+  return `<section id="is" class="painel ipi seletivo">
     <div class="ipi-topo"><div class="etiqueta"><i></i>IS · ${rotulosIS[is.situacao]}</div><a href="/is">Tabela e versões →</a></div>
     <h2>Imposto Seletivo</h2>
     <p>${escapar(is.ressalva)}</p>
@@ -186,7 +207,10 @@ function ficha(item, partes, impostos) {
     ["Ato legal", item.ato], ["Capítulo", cap + " · " + partes[0]], ["Tabela de referência", data]
   ];
   const corpo = modelos.registro.replaceAll("{{codigo}}", codigo)
-    .replace("<!-- tributos -->", () => painelIPI(impostos.ipi) + painelII(impostos.ii) + painelIS(impostos.is) + painelReforma(impostos.ibs_cbs))
+    .replace("<!-- tributos -->", () => `<div class="atalhos" role="navigation" aria-label="Nesta ficha">
+      <a href="#ipi">IPI</a><a href="#ii">Importação</a>
+      ${impostos.ii.ex_tarifarios.tipos.length ? '<a href="#ex-tarifarios">Ex-tarifários</a>' : ""}
+      <a href="#is">IS</a><a href="#ibs-cbs">IBS e CBS</a><a href="#dados">Dados oficiais</a></div>` + painelIPI(impostos.ipi) + painelII(impostos.ii) + painelIS(impostos.is) + painelReforma(impostos.ibs_cbs))
     .replace("<!-- resumo -->", () => `<h1>NCM ${numero}</h1><h2 id="descricao">${escapar(titulo)}</h2>
       <p>Na tabela brasileira de ${data}, o código ${codigo} pertence ao capítulo ${cap} e está vigente desde ${escapar(item.inicio)}, conforme ${escapar(item.ato)}.</p>`)
     .replace("<!-- hierarquia -->", () => partes.map(p => `<li>${escapar(p)}</li>`).join(""))
@@ -241,6 +265,38 @@ for (const [cap, { nome, lista }] of capitulos) {
   }
 }
 
+const pastaEx = "dist/v1/tributos/ex-tarifarios/";
+for (const arquivo of readdirSync(pastaEx)) {
+  if (/^\d{8}\.json$/.test(arquivo)) unlinkSync(pastaEx + arquivo);
+}
+for (const codigo of Object.keys(tabelaEx.itens)) {
+  writeFileSync(pastaEx + codigo + ".json", JSON.stringify(exTarifarios(codigo, referencia)));
+}
+const gruposEx = itens.filter(i => tabelaEx.itens[i.codigo]).map(i => {
+  const {tipos, total_vigentes, total_futuros} = exTarifarios(i.codigo, referencia);
+  if (!tipos.length) return "";
+  return `<a class="item-ncm" data-tipo="${tipos.join(" ")}" href="/ncm/${i.codigo}#ex-tarifarios">
+    <strong>${formatar(i.codigo)}</strong><span>${escapar(i.descricao_completa.split(" › ").slice(-2).join(" › "))}
+    <b>${tipos.join(" e ")} · ${total_vigentes} no prazo${total_futuros ? " · " + total_futuros + " futuros" : ""}</b></span></a>`;
+}).filter(Boolean);
+pagina("/ex-tarifarios", "Ex-tarifários de BK e BIT por NCM | OpenNCM",
+  "Consulte Ex-tarifários de bens de capital, informática e telecomunicações por NCM, descrição, ato e vigência.",
+  `<article><div class="etiqueta"><i></i>Imposto de Importação · MDIC</div>
+  <h1>Ex-tarifários<em>.</em></h1>
+  <p>Consulte bens de capital (BK) e bens de informática e telecomunicações (BIT). Escolha a NCM para pesquisar o número do Ex ou uma característica técnica.</p>
+  <section class="painel ipi"><div class="etiqueta">Arquivo de ${dataBR(tabelaEx.arquivo_modificado_em)} · Referência de ${data}</div>
+  <h2>Encontrar uma NCM</h2>
+  <div class="filtro-rtc"><input type="search" id="buscar-ex" aria-label="Buscar NCM" placeholder="Código ou descrição da NCM">
+    <select id="tipo-ex" aria-label="Tipo de bem"><option value="">BK e BIT</option><option>BK</option><option>BIT</option></select></div>
+  <p role="status" id="total-ex">${gruposEx.length} códigos</p><div class="lista-ex" id="grupos-ex">${gruposEx.join("")}</div></section>
+  <h2>Como conferir a redução</h2>
+  <p>As <a href="${tabelaEx.legislacao}">Resoluções Gecex 780 e 781 de 2025</a> preveem II de 0% para bens que atendam às condições. Verifique a descrição integral, a data da operação e os atos posteriores. O painel pode ter defasagem em relação ao Diário Oficial.</p>
+  <p>A lista usa a aba de vigentes da base completa do <a href="${tabelaEx.fonte}">painel da SDIC ↗</a>. A data do arquivo vem dos metadados da planilha. <a href="/ii">Consultar a TEC e os demais anexos →</a></p>
+  <h2>Histórico de edições</h2>
+  ${catalogoEx.versoes.map(v => `<a class="item-ncm" href="/v1/tributos/ex-tarifarios/${v.versao}.json"><strong>${dataBR(v.publicada_em)}</strong> ${v.total_bk} BK · ${v.total_bit} BIT · ${v.versao.slice(0,8)} · JSON ↓</a>`).join("")}
+  <div class="exemplos-api"><a href="/v1/tributos/ex-tarifarios.json">Catálogo JSON</a><a href="/api?ex=73081000">Exemplo na API</a></div></article>`,
+  "CollectionPage", [["Imposto de Importação", "/ii"], ["Ex-tarifários", "/ex-tarifarios"]]);
+
 const anexosII = Object.entries(tabelaII.anexos);
 const buscaII = itens.flatMap(({codigo, descricao_completa}) => {
   if (!tabelaII.itens[codigo]) return [];
@@ -258,6 +314,7 @@ pagina("/ii", "Imposto de Importação por NCM · TEC e exceções | OpenNCM",
   <p>Compare a Tarifa Externa Comum (TEC) com a tarifa brasileira do Anexo II. Abra a ficha da NCM para conferir exceções, cotas e prazos.</p>
   <section class="painel ipi"><div class="etiqueta">${buscaII.length.toLocaleString("pt-BR")} códigos · Referência de ${data}</div>
   <h2>Consultar tarifas</h2>
+  <p><a href="/ex-tarifarios">Pesquisar Ex-tarifários de BK e BIT →</a></p>
   <div class="filtro-rtc"><input id="buscar-ii" type="search" placeholder="NCM ou descrição" aria-label="Buscar NCM ou descrição">
   <select id="anexo-ii" aria-label="Filtrar por anexo"><option value="">Todos os anexos</option>
   ${anexosII.slice(1).map(([a,n]) => `<option value="${a}">${escapar(n.titulo)}</option>`).join("")}</select></div>
@@ -265,7 +322,7 @@ pagina("/ii", "Imposto de Importação por NCM · TEC e exceções | OpenNCM",
   <div class="exemplos-api"><a href="/ncm/11090000#ii">Glúten de trigo</a><a href="/ncm/87034000#ii">Veículos híbridos</a></div></section>
   <h2 id="anexos">Alcance e condições</h2>
   <p>Consolidado da <a href="https://www.gov.br/mdic/pt-br/assuntos/camex/resolucoes/gecex/resolucoes-compiladas/resolucao-gecex-no-272-de-19-de-novembro-de-2021-compilada">Resolução Gecex 272/2021</a>. O filtro considera as datas de cada exceção. O Anexo III indica possíveis vínculos pelo prefixo da NCM.</p>
-  <p>Confira as condições da operação, acordos de origem, saldo das cotas e regimes específicos, inclusive Ex-tarifários de BK e BIT publicados separadamente. O portal não calcula o imposto devido.</p>
+  <p>Confira as condições da operação, acordos de origem, saldo das cotas e regimes específicos, inclusive <a href="/ex-tarifarios">Ex-tarifários de BK e BIT</a>. O portal não calcula o imposto devido.</p>
   ${anexosII.map(([,n]) => `<details class="classe"><summary>${escapar(n.titulo)}</summary><p>${escapar(n.atualizacao)}</p>${n.condicoes ? "<p>" + escapar(n.condicoes) + "</p>" : ""}</details>`).join("")}
   <h2>Histórico de edições</h2>
   <p><a href="${escapar(tabelaII.fonte)}">Tarifas vigentes do MDIC ↗</a> · <a href="${escapar(tabelaII.arquivo)}">Planilha oficial ↓</a></p>

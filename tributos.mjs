@@ -99,6 +99,27 @@ export function importacao(codigo, referencia, base = tabelaII) {
   };
 }
 
+export const catalogoEx = json("ex-tarifarios");
+export const tabelaEx = json("ex-tarifarios/" + catalogoEx.ultima);
+if (tabelaEx.versao !== catalogoEx.ultima || tabelaEx.versao !== catalogoEx.versoes[0].versao) {
+  throw Error("Versão dos Ex-tarifários divergente");
+}
+
+export function exTarifarios(codigo, referencia, base = tabelaEx) {
+  const registros = base.itens[codigo] ?? [];
+  const vigentes = registros.filter(r => vigente(r, referencia));
+  const futuros = registros.filter(r => r.inicio > referencia);
+  return {
+    codigo, referencia, versao: base.versao, fonte: base.fonte,
+    arquivo_modificado_em: base.arquivo_modificado_em,
+    total_vigentes: vigentes.length, total_futuros: futuros.length,
+    tipos: [...new Set([...vigentes, ...futuros].map(r => r.tipo))],
+    alertas: vigentes.filter(r => r.alerta).length,
+    url: registros.length ? "/v1/tributos/ex-tarifarios/" + codigo + ".json" : null,
+    vigentes, futuros
+  };
+}
+
 export function tributos(codigo, referencia) {
   if (!referencia) throw Error("Informe a data da tabela Classif");
   const linha = tabelaIPI.itens[codigo];
@@ -111,5 +132,7 @@ export function tributos(codigo, referencia) {
   if (/^84(18|50|51)/.test(codigo)) {
     ipi.ressalva += " Verifique também os critérios de eficiência energética do capítulo 84.";
   }
-  return { ipi, ii: importacao(codigo, referencia), ibs_cbs: ibsCbs(codigo, referencia), is: seletivo(codigo, referencia) };
+  // Não multiplique centenas de descrições técnicas por item na busca paginada.
+  const { vigentes, futuros, ...ex_tarifarios } = exTarifarios(codigo, referencia);
+  return { ipi, ii: { ...importacao(codigo, referencia), ex_tarifarios }, ibs_cbs: ibsCbs(codigo, referencia), is: seletivo(codigo, referencia) };
 }

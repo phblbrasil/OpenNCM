@@ -224,3 +224,17 @@ nav a { white-space:nowrap }
 #ii,.classe { overflow-wrap:anywhere }
 #ii .ipi-topo { margin-bottom:10px }
 @media(max-width:390px) { nav { gap:7px } .marca i { display:none } }
+
+.atalhos { display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 }
+.atalhos a { padding:7px 12px; border:1px solid var(--line); border-radius:20px; font-size:14px; text-decoration:none }
+.atalhos a:hover,.atalhos a:focus-visible { border-color:var(--accent) }
+#ex-tarifarios { margin-top:24px; padding-top:10px; border-top:1px solid var(--line) }
+#ex-tarifarios h3 { margin:10px 0 }
+#tipo-ex,#filtrar-ex,#buscar-ex { padding:12px; border:1px solid var(--line); border-radius:8px; background:white; max-width:100% }
+#filtrar-ex { width:100% }
+.lista-ex { max-height:65vh; overflow:auto; padding-right:8px }
+.lista-ex .item-ncm { text-decoration:none; font-weight:500 }
+.lista-ex .item-ncm b,.lista-ex summary span { display:block; margin-top:6px; font-size:14px; color:var(--muted) }
+.lista-ex summary span { font-weight:500 }
+.lista-ex details[open] summary span { display:none }
+.aviso-ex { padding:12px; background:#fff2dd; border-left:3px solid var(--accent) }

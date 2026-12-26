@@ -62,7 +62,7 @@
       <!-- resumo -->
       <div class="acoes"><button class="botao" id="copiar">Copiar código</button><a class="botao" id="json" href="/v1/ncm/{{codigo}}">Ver JSON</a><a class="primario" id="testar" href="/api?codigo={{codigo}}">Testar na API <img alt="" src="/icons/arrow-right.svg"></a></div>
       <!-- tributos -->
-      <div class="paineis">
+      <div id="dados" class="paineis">
         <section class="painel"><h2>Hierarquia da NCM</h2><ol><!-- hierarquia --></ol></section>
         <section class="painel"><h2>Dados oficiais</h2><dl><!-- dados --></dl></section>
       </div>
@@ -82,6 +82,8 @@
           <button class="rota" data-rota="ipi"><b>GET</b> /v1/tributos/ipi.json</button>
           <button class="rota" data-rota="ibs-cbs"><b>GET</b> /v1/tributos/ibs-cbs.json</button>
           <button class="rota" data-rota="ii"><b>GET</b> /v1/tributos/ii.json</button>
+          <button class="rota" data-rota="ex"><b>GET</b> Ex-tarifários por NCM</button>
+          <button class="rota" data-rota="ex-tarifarios"><b>GET</b> Edições de BK e BIT</button>
           <button class="rota" data-rota="is"><b>GET</b> /v1/tributos/is.json</button>
           <form id="requisicao">
             <fieldset id="individual">
@@ -122,6 +124,10 @@
       <p>Consulte <code>tributos.ii</code> na ficha ou na busca. <code>tec_percentual</code> é a TEC do Anexo I. <code>anexo_ii</code> informa a tarifa brasileira listada e seu fundamento. Os valores são pontos percentuais. Um campo nulo indica ausência de dado.</p>
       <p>Confira <code>excecoes</code> na data de referência e <code>excecoes_futuras</code>. Cada linha traz o anexo, Ex, prazo, cota e ato. Verifique também <code>tabelas_aeronauticas</code>. Consulte todas as regras e notas em <code>/v1/tributos/ii/{versao}.json</code>.</p>
       <div class="exemplos-api"><a href="/api?codigo=11090000">Cota de importação</a><a href="/api?codigo=87034000">Automóveis</a><a href="/ii">Consultar TEC</a></div>
+      <h2>Ex-tarifários de BK e BIT</h2>
+      <p>Na ficha e na busca, <code>tributos.ii.ex_tarifarios</code> informa totais e a URL dos registros da NCM. Uma URL nula indica ausência na edição. Use <code>/v1/tributos/ex-tarifarios/{codigo}.json</code> para ler <code>vigentes</code> e <code>futuros</code>. O caminho retorna 404 para códigos fora da edição.</p>
+      <p>Confira a descrição técnica completa, o ato e o prazo. Em caso de sobreposição, leia <code>alerta</code>. A alíquota condicional fica nula. O catálogo aponta para <code>/v1/tributos/ex-tarifarios/{versao}.json</code>.</p>
+      <div class="exemplos-api"><a href="/api?ex=73081000">BK</a><a href="/api?ex=74101112">BIT</a><a href="/ex-tarifarios">Pesquisar Ex</a></div>
       <h2>Imposto Seletivo</h2>
       <p>Na busca e na consulta individual, <code>tributos.is</code> separa as linhas vigentes em <code>linhas</code> das previstas em <code>linhas_futuras</code>. Confira <code>referencia</code> e o Ex da TIPI. O percentual <code>pIS</code> pode ser nulo quando há regra de cálculo. Confira também <code>adRemIS</code>, <code>uTrib</code> e o fator de importação.</p>
       <p>As classes candidatas para NF-e ficam em <code>classificacoes_nfe</code>. Antes do início da tabela, <code>previa_nfe</code> traz as opções na próxima data. O catálogo aponta para <code>/v1/tributos/is/{versao}.json</code>, com NCMIS, CSTIS e cClassTribIS.</p>

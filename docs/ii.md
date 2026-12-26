@@ -21,7 +21,7 @@ Tanto a [ficha](https://openncm.pedrobrasil.com.br/v1/ncm/11090000) como a [busc
 
 O campo `ultima` do catálogo identifica o arquivo completo em `/v1/tributos/ii/{versao}.json`. Cada edição preserva a URL e o SHA-256 da planilha, notas em `anexos` e regras em `itens`, inclusive as encerradas ainda publicadas pelo MDIC. A exportação geral `/v1/ncm.json` continua exclusiva do Classif.
 
-A consulta é informativa. A NCM sozinha não determina a tarifa final. Confira a descrição, o Ex, a origem, os acordos, a disponibilidade e alocação de cotas e os atos no Diário Oficial. Consulte também regimes publicados separadamente, como [Ex-tarifários de BK e BIT](https://www.gov.br/mdic/pt-br/assuntos/sdic/ex-tarifario/estatisticas/ex-tarifarios-vigentes). A consolidação pode ter defasagem frente aos atos legais.
+A consulta é informativa. A NCM sozinha não determina a tarifa final. Confira a descrição, o Ex, a origem, os acordos, a disponibilidade e alocação de cotas e os atos no Diário Oficial. Consulte também os [Ex-tarifários de BK e BIT](ex.md) em `tributos.ii.ex_tarifarios`. A consolidação pode ter defasagem frente aos atos legais.
 
 ## Operação
 

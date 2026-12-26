@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buscar } from "../api/buscar.mjs";
-import { tributos, catalogo, ibsCbs, svrs, seletivo, importacao } from "../tributos.mjs";
+import { tributos, catalogo, ibsCbs, svrs, seletivo, importacao, exTarifarios } from "../tributos.mjs";
 
 test("o catálogo aponta para o arquivo correto e para a ficha publicada", async () => {
   const ler = nome => JSON.parse(readFileSync("dist/v1/" + nome + ".json", "utf8"));
@@ -134,6 +134,33 @@ test("II no catálogo, ficha e busca", async () => {
   const tabela = ler("tributos/ii/" + indice.ultima);
   const ficha = ler("ncm/11090000");
   const busca = await buscar(new Request("https://openncm.pedrobrasil.com.br/v1/ncm?q=11090000"));
-  assert.deepEqual(ficha.tributos.ii, importacao("11090000", ficha.referencia, tabela));
+  const { ex_tarifarios, ...tarifa } = ficha.tributos.ii;
+  assert.deepEqual(tarifa, importacao("11090000", ficha.referencia, tabela));
   assert.deepEqual((await busca.json()).itens[0].tributos.ii, ficha.tributos.ii);
+});
+
+test("Ex de BK e BIT preservam vigências e conflitos", () => {
+  const base = JSON.parse(readFileSync("tributos/ex-tarifarios/7cf4b2f2ad1bad5a5107a7a8a0adceaecc4c1026ee37aadadac2110ed485a391.json"));
+  const ver = data => exTarifarios("73081000", data, base);
+  assert.equal(ver("2026-04-06").futuros.length, 1);
+  assert.equal(ver("2026-04-07").vigentes[0].tipo, "BK");
+  assert.equal(ver("2028-03-31").total_vigentes, 1);
+  assert.equal(ver("2028-04-01").total_vigentes, 0);
+  assert.equal(exTarifarios("74101112", "2026-12-26", base).tipos[0], "BIT");
+  assert.equal(exTarifarios("84079000", "2026-12-26", base).alertas, 2);
+  assert.equal(exTarifarios("00000000", "2026-12-26", base).url, null);
+});
+
+test("Ex-tarifários têm ficha compacta, detalhes e catálogo consistentes", async () => {
+  const codigo = "84798999";
+  const ficha = JSON.parse(readFileSync("dist/v1/ncm/" + codigo + ".json"));
+  const busca = await buscar(new Request("https://openncm.pedrobrasil.com.br/v1/ncm?q=" + codigo));
+  const resumo = ficha.tributos.ii.ex_tarifarios;
+  assert.deepEqual((await busca.json()).itens[0].tributos.ii.ex_tarifarios, resumo);
+  assert.ok(!("vigentes" in resumo));
+  if (resumo.url) {
+    const registro = JSON.parse(readFileSync("dist" + resumo.url));
+    assert.equal(registro.versao, JSON.parse(readFileSync("dist/v1/tributos/ex-tarifarios.json")).ultima);
+    assert.equal(registro.vigentes.length, resumo.total_vigentes);
+  }
 });

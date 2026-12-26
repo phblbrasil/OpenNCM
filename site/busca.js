@@ -153,7 +153,36 @@ async function consulta() {
   renderizar(pagina);
 }
 
+function filtrarEx() {
+  const campo = $("#filtrar-ex") || $("#buscar-ex");
+  if (!campo) return;
+  const tipo = $("#tipo-ex");
+  const saida = tipo ? $("#total-ex") : $("#quantidade-ex");
+  const linhas = Array.from(document.querySelectorAll(".lista-ex > [data-ex], .lista-ex > [data-tipo]"),
+    el => ({el, texto: normalizar(el.textContent)}));
+  function aplicar() {
+    const termo = normalizar(campo.value);
+    const numero = !tipo && termo.match(/^(?:ex\s*)?(\d{1,3})$/);
+    const palavras = termo.split(" ");
+    let total = 0;
+    for (const {el, texto} of linhas) {
+      const aceito = !tipo?.value || el.dataset.tipo.split(" ").includes(tipo.value);
+      const coincide = numero ? el.dataset.ex === numero[1].padStart(3, "0") :
+        palavras.every(p => texto.includes(p));
+      el.hidden = !(aceito && coincide);
+      if (!el.hidden) total++;
+    }
+    saida.textContent = formato.format(total) + (tipo ? (total === 1 ? " código" : " códigos") :
+      (total === 1 ? " registro" : " registros"));
+    $(".lista-ex").scrollTop = 0;
+  }
+  campo.oninput = aplicar;
+  if (tipo) tipo.onchange = aplicar;
+  aplicar();
+}
+
 function detalhe(codigo) {
+  filtrarEx();
   copiar($("#copiar"), () => codigo);
   const anterior = sessionStorage.getItem("consulta");
   if (anterior?.startsWith("?")) $(".voltar").href = "/" + anterior;
@@ -176,14 +205,14 @@ function documentacao() {
   cap.value = parametros.get("chapter") || "";
   page.value = parametros.get("page") || "1";
   limit.value = parametros.get("limit") || "20";
-  let rota = ["search", "chapter", "page", "limit"].some(p => parametros.has(p)) ? "busca" : "codigo";
+  let rota = parametros.has("ex") ? "ex" : ["search", "chapter", "page", "limit"].some(p => parametros.has(p)) ? "busca" : "codigo";
   let requisicao;
-  campo.value = parametros.get("codigo")?.slice(0, 10) || "09012100";
+  campo.value = (parametros.get("ex") ?? parametros.get("codigo"))?.slice(0, 10) || "09012100";
   function atualizar() {
     requisicao?.abort();
     const codigo = campo.value.replaceAll(".", "").trim();
     const busca = rota === "busca";
-    $("#individual").hidden = $("#individual").disabled = rota !== "codigo";
+    $("#individual").hidden = $("#individual").disabled = rota !== "codigo" && rota !== "ex";
     $("#filtros").hidden = $("#filtros").disabled = !busca;
     const url = new URL("/v1/ncm", location.origin);
     if (busca) {
@@ -195,14 +224,17 @@ function documentacao() {
     } else if (rota === "codigo") {
       url.pathname += "/" + codigo;
       $("#instrucao").textContent = "Informe os oito dígitos, com ou sem pontos.";
-    } else if (["ipi", "ibs-cbs", "is", "ii"].includes(rota)) {
+    } else if (rota === "ex") {
+      url.pathname = "/v1/tributos/ex-tarifarios/" + codigo + ".json";
+      $("#instrucao").textContent = "Informe uma NCM com Ex, como 73081000. Códigos ausentes retornam 404.";
+    } else if (["ipi", "ibs-cbs", "is", "ii", "ex-tarifarios"].includes(rota)) {
       url.pathname = "/v1/tributos/" + rota + ".json";
       $("#instrucao").textContent = "Lista as edições publicadas, da mais recente para a mais antiga.";
     } else {
       url.pathname += ".json";
       $("#instrucao").textContent = "Retorna todos os códigos. A prévia mostra os dois primeiros.";
     }
-    const valido = form.checkValidity() && (rota !== "codigo" || /^\d{8}$/.test(codigo));
+    const valido = form.checkValidity() && (!["codigo", "ex"].includes(rota) || /^\d{8}$/.test(codigo));
     executar.disabled = $("#curl").disabled = !valido;
     $("#comando").textContent = valido ? 'curl "' + url + '"' : "Confira os campos da consulta.";
     $("#abrir").href = valido ? url : "";
@@ -220,6 +252,7 @@ function documentacao() {
   for (const botao of document.querySelectorAll(".rota")) {
     botao.onclick = () => {
       rota = botao.dataset.rota;
+      if (rota === "ex" && campo.value === "09012100") campo.value = "73081000";
       atualizar();
     };
   }
@@ -295,6 +328,7 @@ function classificacoes() {
 try {
   if (caminho === "/api") documentacao();
   else if (caminho === "/ibs-cbs" || caminho === "/is") classificacoes();
+  else if (caminho === "/ex-tarifarios") filtrarEx();
   else if (caminho === "/ii") await tarifas();
   else if (caminho === "/tipi") $('nav a[href="/tipi"]').ariaCurrent = "page";
   else if (location.hash === "#api") location.replace("/api");
