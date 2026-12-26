@@ -7,6 +7,17 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 import atualizar
+from exportar import texto_ncm
+
+
+class TesteDescricao(unittest.TestCase):
+    def test_tipografia_classif(self):
+        self.assertEqual(texto_ncm("<i>waffles</i> e <i>wafers</i>:"), "waffles e wafers:")
+        self.assertEqual(texto_ncm("10 m<sup>2</sup> e CO<sub>2</sub>"), "10 m² e CO₂")
+        self.assertEqual(texto_ncm("C<sub>12</sub> e 10<sup>-</sup><sup>6</sup>"), "C₁₂ e 10⁻⁶")
+        self.assertEqual(texto_ncm("teor < 5%"), "teor < 5%")
+        with self.assertRaises(ValueError):
+            texto_ncm("<span>revisar</span>")
 
 
 class TesteColeta(unittest.TestCase):

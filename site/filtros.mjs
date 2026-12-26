@@ -1,5 +1,5 @@
 export function normalizar(texto) {
-  return texto.normalize("NFD").replace(/[\u0300-\u036f.]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+  return texto.normalize("NFKD").replace(/[\u0300-\u036f.]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
 }
 
 export function filtrar(registros, consulta, capitulo) {
