@@ -225,9 +225,6 @@ nav a { white-space:nowrap }
 #ii .ipi-topo { margin-bottom:10px }
 @media(max-width:390px) { nav { gap:7px } .marca i { display:none } }
 
-.atalhos { display:flex; flex-wrap:wrap; gap:8px; margin:22px 0 }
-.atalhos a { padding:7px 12px; border:1px solid var(--line); border-radius:20px; font-size:14px; text-decoration:none }
-.atalhos a:hover,.atalhos a:focus-visible { border-color:var(--accent) }
 #ex-tarifarios { margin-top:24px; padding-top:10px; border-top:1px solid var(--line) }
 #ex-tarifarios h3 { margin:10px 0 }
 #tipo-ex,#filtrar-ex,#buscar-ex { padding:12px; border:1px solid var(--line); border-radius:8px; background:white; max-width:100% }

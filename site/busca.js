@@ -435,7 +435,10 @@ function classificacoes() {
 }
 
 try {
-  if (caminho === "/api") documentacao();
+  if (caminho === "/comparar") {
+    const { iniciarComparacao } = await import("./comparar.js");
+    await iniciarComparacao(parametros, copiar);
+  } else if (caminho === "/api") documentacao();
   else if (caminho === "/ibs-cbs" || caminho === "/is") classificacoes();
   else if (caminho === "/ex-tarifarios") filtrarEx();
   else if (caminho === "/ii") await tarifas();

@@ -1,3 +1,4 @@
+import { resumo, proximidade, tituloProduto } from "./site/ficha.mjs";
 import { cpSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { catalogo, edicao, tabelaIPI, tributos, catalogoSVRS, svrs, vigente } from "./tributos.mjs";
 import { catalogoIS, tabelaIS, importacao, tabelaII, catalogoII, tabelaEx, catalogoEx, exTarifarios } from "./tributos.mjs";
@@ -52,6 +53,7 @@ function pagina(rota, titulo, descricao, corpo, tipo, trilha = []) {
   const verificacao = rota === "/" ? `
   <meta name="google-site-verification" content="w5qAxC0jDRf5Ss9fAHl1jeaIMz8tZqTd4fhmTfqBbnI">
   <meta name="msvalidate.01" content="DC43A1BE558FB57EA14F454B6F269BCC">` : "";
+  const estiloFicha = rota.startsWith("/ncm/") || rota === "/comparar" ? '<link rel="stylesheet" href="/ficha.css">' : "";
   const tags = `<title>${nome}</title>${verificacao}
   <meta name="description" content="${resumo}">
   <link rel="canonical" href="${url}">
@@ -62,7 +64,7 @@ function pagina(rota, titulo, descricao, corpo, tipo, trilha = []) {
   <meta property="og:title" content="${nome}">
   <meta property="og:description" content="${resumo}">
   <script type="application/ld+json">${schema}</script>`;
-  const html = base.replace("<!-- metadados -->", () => tags).replace("<!-- pagina -->", () => corpo);
+  const html = base.replace('<link rel="stylesheet" href="/estilo.css">', tag => tag + estiloFicha).replace("<!-- metadados -->", () => tags).replace("<!-- pagina -->", () => corpo);
   writeFileSync("dist" + (rota === "/" ? "/index" : rota) + ".html", html);
   urls.push(url);
 }
@@ -196,23 +198,51 @@ function painelIS(is) {
 }
 
 
+const iconesFicha = {
+  ipi:"M3 21V9l6 4V9l6 4 1-10h4l1 18H3ZM7 17h1m3 0h1m3 0h1",
+  ii:"M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20ZM2 12h20M12 2c-6 6-6 14 0 20 6-6 6-14 0-20Z",
+  "ibs-cbs":"M3 7l9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 17l9 5 9-5",
+  is:"M12 2 2 20h20L12 2Zm0 7v4m0 3v.3"
+};
+function cartoes(impostos) {
+  return resumo(impostos).map(({id,nome,valor,nota}) => `<a class="tributo" href="#${id}">
+    <span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${iconesFicha[id]}"/></svg>${nome}<img src="/icons/arrow-right.svg" alt=""></span>
+    <strong>${escapar(valor)}</strong><span>${escapar(nota)}</span></a>`).join("");
+}
+
+const posicoes = new Map();
+for (const item of itens) {
+  const posicao = item.codigo.slice(0,4);
+  if (!posicoes.has(posicao)) posicoes.set(posicao, []);
+  posicoes.get(posicao).push({codigo:item.codigo, partes:item.descricao_completa.split(" › ")});
+}
+function relacionados(codigo, niveis) {
+  return posicoes.get(codigo.slice(0,4)).filter(i => i.codigo !== codigo)
+    .map(i => ({ ...i, peso:proximidade(codigo, niveis, i.codigo, i.partes) }))
+    .sort((a,b) => a.peso-b.peso).slice(0,3).map(i => {
+    const partes = i.partes;
+    return `<div class="vizinho"><a href="/ncm/${i.codigo}"><b>${formatar(i.codigo)}</b>
+      <span>${escapar(tituloProduto(partes))}</span></a>
+      <a class="par" aria-label="Comparar com ${formatar(i.codigo)}" href="/comparar?a=${codigo}&amp;b=${i.codigo}">Comparar</a></div>`;
+  }).join("") || '<p>Não há outros códigos nesta posição.</p>';
+}
 function ficha(item, partes, impostos) {
   const codigo = item.codigo;
   const numero = formatar(codigo);
   const cap = codigo.slice(0, 2);
-  const titulo = partes.slice(-2).join(" › ").replace(": › ", " · ");
+  const titulo = tituloProduto(partes);
   const texto = `NCM ${numero} – ${titulo}. Capítulo ${cap}, com início de vigência em ${item.inicio} conforme ${item.ato}.`;
   const campos = [
     ["Descrição original", item.descricao], ["Início de vigência", item.inicio],
     ["Ato legal", item.ato], ["Capítulo", cap + " · " + partes[0]], ["Tabela de referência", data]
   ];
-  const corpo = modelos.registro.replaceAll("{{codigo}}", codigo)
-    .replace("<!-- tributos -->", () => `<div class="atalhos" role="navigation" aria-label="Nesta ficha">
-      <a href="#ipi">IPI</a><a href="#ii">Importação</a>
-      ${impostos.ii.ex_tarifarios.tipos.length ? '<a href="#ex-tarifarios">Ex-tarifários</a>' : ""}
-      <a href="#is">IS</a><a href="#ibs-cbs">IBS e CBS</a><a href="#dados">Dados oficiais</a></div>` + painelIPI(impostos.ipi) + painelII(impostos.ii) + painelIS(impostos.is) + painelReforma(impostos.ibs_cbs))
-    .replace("<!-- resumo -->", () => `<h1>NCM ${numero}</h1><h2 id="descricao">${escapar(titulo)}</h2>
-      <p>Na tabela brasileira de ${data}, o código ${codigo} pertence ao capítulo ${cap} e está vigente desde ${escapar(item.inicio)}, conforme ${escapar(item.ato)}.</p>`)
+  const corpo = modelos.registro.replaceAll("{{codigo}}", codigo).replace("{{data}}", data)
+    .replace("<!-- resumo -->", () => `<div class="codigo-ficha"><h1>NCM ${numero}</h1><span class="vigente">Vigente</span></div>
+      <h2 id="descricao">${escapar(titulo)}</h2>
+      <p class="meta-ficha">Desde ${escapar(item.inicio)} · ${escapar(item.ato)} · <a href="#dados">Dados oficiais ↓</a></p>`)
+    .replace("<!-- cartoes -->", () => cartoes(impostos))
+    .replace("<!-- proximos -->", () => relacionados(codigo, partes))
+    .replace("<!-- tributos -->", () => painelIPI(impostos.ipi) + painelII(impostos.ii) + painelReforma(impostos.ibs_cbs) + painelIS(impostos.is))
     .replace("<!-- hierarquia -->", () => partes.map(p => `<li>${escapar(p)}</li>`).join(""))
     .replace("<!-- dados -->", () => campos.map(([nome, valor]) => `<dt>${nome}</dt><dd>${escapar(valor)}</dd>`).join(""));
   const rota = "/ncm/" + codigo;
@@ -446,6 +476,9 @@ pagina("/", "Consulta de NCM por código ou descrição | OpenNCM",
   "Pesquise a tabela NCM brasileira por nome comercial, código, descrição e capítulo. Consulte a hierarquia, vigência e ato legal com dados do Classif da Receita Federal.",
   modelos.inicio.replace("<!-- amostra -->", () => links(itens.slice(0, 10)))
     .replace("Carregando…", itens.length.toLocaleString("pt-BR") + " códigos"), "WebSite");
+pagina("/comparar", "Comparar NCMs lado a lado | OpenNCM",
+  "Compare dois códigos NCM, descrições oficiais, vigências, tributos e exceções por produto.", modelos.comparacao,
+  "WebPage", [["Comparar NCMs", "/comparar"]]);
 pagina("/api", "API NCM gratuita – Documentação e exemplos | OpenNCM",
   "Teste a API gratuita de NCM em JSON. Busque por descrição ou código, filtre por capítulo e pagine os resultados com exemplos em cURL.",
   modelos["docs-api"].replace("<!-- opcoes -->", () => opcoes), "TechArticle");

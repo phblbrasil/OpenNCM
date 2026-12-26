@@ -44,6 +44,7 @@
             <img src="/icons/list-filter.svg" alt=""><span>Todos os capítulos</span><img src="/icons/chevron-down.svg" alt="">
             <select aria-label="Filtrar por capítulo"><option value="">Todos os capítulos</option></select>
           </div>
+          <a class="botao" href="/comparar">Comparar NCMs</a>
           <a class="botao" href="/v1/ncm.json" download><img alt="" src="/icons/download.svg">Baixar JSON</a>
         </div>
         <p id="aviso-busca" role="status" hidden></p>
@@ -60,14 +61,38 @@
     <template id="registro">
     <article id="detalhe" class="pronto">
       <a class="voltar" href="/"><img alt="" src="/icons/arrow-left.svg">Voltar à consulta</a>
-      <div class="etiqueta"><i></i>Detalhes da NCM</div>
-      <!-- resumo -->
-      <div class="acoes"><button class="botao" id="copiar">Copiar código</button><a class="botao" id="json" href="/v1/ncm/{{codigo}}">Ver JSON</a><a class="primario" id="testar" href="/api?codigo={{codigo}}">Testar na API <img alt="" src="/icons/arrow-right.svg"></a></div>
-      <!-- tributos -->
-      <div id="dados" class="paineis">
-        <section class="painel"><h2>Hierarquia da NCM</h2><ol><!-- hierarquia --></ol></section>
-        <section class="painel"><h2>Dados oficiais</h2><dl><!-- dados --></dl></section>
+      <div class="cabeca-ficha">
+        <div><!-- resumo --></div>
+        <div class="acoes-ficha">
+          <a class="primario" href="/comparar?a={{codigo}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4M20 7l-4 4M4 17l4-4"/></svg>Comparar NCMs</a>
+          <button class="botao" id="copiar">Copiar código</button>
+          <a id="json" href="/v1/ncm/{{codigo}}">Ver JSON</a><a id="testar" href="/api?codigo={{codigo}}">Testar na API</a>
+        </div>
       </div>
+      <div class="titulo-ficha"><h2>Resumo tributário</h2><a href="/fontes">Fontes e versões ↗</a></div>
+      <div class="cartoes"><!-- cartoes --></div>
+      <p class="nota-ficha">Referência de {{data}}. Selecione um tributo para consultar condições, vigências e exceções.</p>
+      <div class="paineis contexto">
+        <section class="painel"><h2>Hierarquia da NCM</h2><ol><!-- hierarquia --></ol></section>
+        <section class="painel"><h2>NCMs relacionadas</h2><!-- proximos --></section>
+      </div>
+      <div class="titulo-ficha"><h2>Detalhamento tributário</h2><a href="#detalhe">Voltar ao topo ↑</a></div>
+      <!-- tributos -->
+      <section id="dados" class="painel"><h2>Dados oficiais</h2><dl><!-- dados --></dl><a href="/fontes">Consultar fontes e versões →</a></section>
+    </article>
+    </template>
+    <template id="comparacao">
+    <article id="comparacao">
+      <div class="titulo-ficha"><h1>Comparar NCMs<em>.</em></h1><button id="compartilhar" class="botao" hidden>Copiar link</button></div>
+      <p>Escolha dois produtos para comparar as descrições oficiais e os tratamentos tributários.</p>
+      <div id="escolhas"></div>
+      <p id="mensagem" role="status"></p>
+      <section id="comparativo" hidden>
+        <div class="titulo-ficha"><h2 id="contagem"></h2><label><input type="checkbox" id="diferentes">Só diferenças</label></div>
+        <p class="nota-ficha" id="referencia-par"></p>
+        <table><thead></thead><tbody></tbody></table>
+        <p class="nota-ficha">Valores de referência. Abra cada ficha para verificar as condições e exceções da operação. Ausência de vínculo não determina isenção.</p>
+      </section>
     </article>
     </template>
     <template id="docs-api">
@@ -156,6 +181,6 @@
     <!-- pagina -->
     <p role="alert" id="erro" hidden></p>
   </main>
-  <footer class="wrap"><a href="/fontes">Fontes e versões</a><a href="/capitulos">Capítulos da NCM</a><a href="https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/classificacao-fiscal-de-mercadorias/download-ncm-nomenclatura-comum-do-mercosul">Fonte · Receita Federal / Classif ↗</a><span id="data"></span><a href="https://pedrobrasil.com.br">Pedro Brasil ↗</a></footer>
+  <footer class="wrap"><a href="/comparar">Comparar NCMs</a><a href="/fontes">Fontes e versões</a><a href="/capitulos">Capítulos da NCM</a><a href="https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/classificacao-fiscal-de-mercadorias/download-ncm-nomenclatura-comum-do-mercosul">Fonte · Receita Federal / Classif ↗</a><span id="data"></span><a href="https://pedrobrasil.com.br">Pedro Brasil ↗</a></footer>
 </body>
 </html>
