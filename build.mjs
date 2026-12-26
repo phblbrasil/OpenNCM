@@ -430,22 +430,43 @@ pagina("/ibs-cbs", "IBS e CBS por NCM · Tabela CST e cClassTrib | OpenNCM",
 
 const linhasIPI = Object.values(tabelaIPI.itens);
 const quantidade = n => n.toLocaleString("pt-BR");
-const edicoes = catalogo.versoes.map(v => `<a class="item-ncm" href="/v1/tributos/ipi/${v.versao}.json">
-  <strong>${v.publicada_em.split("-").reverse().join("/")}</strong>
-  ${escapar(v.edicao)} · ${v.versao.slice(0, 8)} · JSON ↓</a>`).join("");
+const edicoes = catalogo.versoes.map(v => `<a class="versao-tipi" href="/v1/tributos/ipi/${v.versao}.json">
+  <time datetime="${v.publicada_em}">${dataBR(v.publicada_em)}</time>
+  <span>${escapar(v.edicao)}</span><code>${v.versao.slice(0,8)}</code>
+  <b>Baixar JSON <img alt="" src="/icons/download.svg"></b></a>`).join("");
 pagina("/tipi", "Tabela do IPI por NCM e exceções da TIPI | OpenNCM",
   "Consulte a linha básica do IPI, as exceções por produto e as edições da TIPI publicadas pelo OpenNCM.",
-  `<article><div class="etiqueta"><i></i>Tributos federais</div><h1>IPI por NCM<em>.</em></h1>
-  <p>A TIPI reúne as alíquotas do Imposto sobre Produtos Industrializados. Na ficha de cada NCM, confira a linha básica e as exceções que dependem das características do produto.</p>
-  <form class="tipi-busca" action="/" role="search"><input type="search" name="q" required maxlength="100" placeholder="Código ou descrição do produto" aria-label="Buscar NCM"><button class="primario">Buscar NCM</button></form>
-  <div class="exemplos-api"><a href="/ncm/22011000">Água mineral · Ex</a><a href="/ncm/09012100">Café · 0%</a><a href="/ncm/10062010">Arroz · NT</a></div>
-  <section class="painel ipi"><div class="etiqueta">Última edição publicada</div>
-  <h2>${escapar(edicao.edicao)}</h2>
-  <strong>${quantidade(linhasIPI.length)} códigos · ${quantidade(linhasIPI.reduce((n, i) => n + i.excecoes.length, 0))} exceções</strong>
-  <p>0% indica alíquota zero. NT indica produto não tributado. Compare a descrição de cada Ex com o seu produto. Notas complementares e condições da operação podem mudar o tratamento.</p>
-  <p>Esta consulta documental não calcula o imposto devido. Confirme a vigência no <a href="${edicao.fonte}">site da Receita Federal ↗</a>.</p></section>
-  <h2>Histórico de edições</h2><p>As datas indicam a publicação no OpenNCM. A vigência legal deve ser conferida nos atos oficiais. Cada arquivo contém a tabela daquela edição, com códigos de oito dígitos como chaves.</p>
-  ${edicoes}<div class="exemplos-api"><a href="/v1/tributos/ipi.json">Catálogo JSON</a><a href="/api?codigo=22011000">Testar na API</a></div></article>`,
+  `<article id="tipi">
+    <div class="topo-tipi">
+      <section>
+        <div class="etiqueta"><i></i>Tributos federais</div>
+        <h1>IPI por NCM<em>.</em></h1>
+        <p>Consulte na TIPI a alíquota básica do Imposto sobre Produtos Industrializados e as exceções aplicáveis ao produto.</p>
+        <form class="tipi-busca" action="/" role="search"><input type="search" name="q" required maxlength="100" placeholder="Código ou descrição do produto" aria-label="Buscar NCM"><button class="primario">Buscar NCM</button></form>
+        <div class="exemplos-api"><a href="/ncm/22011000#ipi">Água mineral · Ex</a><a href="/ncm/09012100#ipi">Café · 0%</a><a href="/ncm/10062010#ipi">Arroz · NT</a></div>
+      </section>
+      <section class="painel edicao-tipi">
+        <div class="etiqueta">Última edição publicada</div>
+        <h2>${escapar(edicao.edicao)}</h2>
+        <div class="totais-tipi"><span><b>${quantidade(linhasIPI.length)}</b> códigos</span><span><b>${quantidade(linhasIPI.reduce((n, i) => n + i.excecoes.length, 0))}</b> exceções</span></div>
+        <a href="${escapar(edicao.fonte)}">Receita Federal ↗</a>
+      </section>
+    </div>
+    <div class="legenda-tipi">
+      <div><b>0%</b><span>Alíquota zero</span></div>
+      <div><b>NT</b><span>Produto não tributado</span></div>
+      <div><b>Ex</b><span>Exceção conforme a descrição do produto</span></div>
+    </div>
+    <p>Confira a vigência no ato oficial, as notas complementares e as condições da operação. A consulta não calcula o imposto devido.</p>
+    <section class="historico-tipi">
+      <div class="ipi-topo"><h2>Histórico de edições</h2><div class="linha">
+        <a class="botao" href="/v1/tributos/ipi.json">Catálogo JSON</a>
+        <a class="botao" href="/api?codigo=22011000">Testar na API <img alt="" src="/icons/code-xml.svg"></a>
+      </div></div>
+      <p>As datas indicam a publicação no OpenNCM. Cada arquivo reúne os dados da edição por código NCM de oito dígitos.</p>
+      ${edicoes}
+    </section>
+  </article>`,
   "CollectionPage", [["TIPI", "/tipi"]]);
 const publicacoes = [
   ["IPI · TIPI", "tipi", "ipi", edicao, edicao.edicao],

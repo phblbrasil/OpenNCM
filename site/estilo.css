@@ -252,3 +252,41 @@ mark { background:#ffe0b9; color:inherit; border-radius:3px }
   .sugestao { padding:10px 6px; gap:10px; font-size:13px }
   .sugestao strong { font-size:12px }
 }
+
+/* TIPI */
+#tipi { padding-bottom:14px }
+.topo-tipi { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(315px,1fr); align-items:center; gap:clamp(28px,5vw,76px) }
+.topo-tipi h1 { margin:12px 0 16px }
+.topo-tipi .tipi-busca { margin-top:18px; max-width:none }
+.topo-tipi .exemplos-api { margin:16px 0 0 }
+.edicao-tipi { border-top:3px solid var(--accent); padding:23px 26px }
+.edicao-tipi h2 { margin:12px 0 16px; font-size:clamp(20px,2vw,25px); line-height:1.23 }
+.edicao-tipi a { font-size:14px; font-weight:750 }
+.totais-tipi { display:flex; gap:24px; margin-bottom:13px; padding:12px 0; border-block:1px solid var(--line); color:var(--muted); font-size:13px }
+.totais-tipi span { flex:1 }
+.totais-tipi b { display:block; font-size:26px; color:var(--ink); letter-spacing:-.04em; line-height:1.2 }
+.legenda-tipi { display:grid; grid-template-columns:1fr 1.2fr 1.85fr; margin-top:30px; background:#fff; padding:18px 0; border:1px solid var(--line); border-radius:12px }
+.legenda-tipi div { padding:0 22px; display:flex; align-items:center; gap:12px; font-size:14px }
+.legenda-tipi div+div { border-left:1px solid var(--line) }
+.legenda-tipi b { display:grid; place-items:center; background:#fff0de; color:#883e00; border-radius:8px; width:40px; height:36px; flex:none }
+#tipi>p,.historico-tipi p { max-width:none; font-size:14px; margin:12px 0 16px }
+.historico-tipi { margin-top:30px }
+.historico-tipi .linha { flex-wrap:wrap }
+.versao-tipi { display:grid; grid-template-columns:130px 1fr auto auto; gap:20px; border-block:1px solid var(--line); padding:18px 0; align-items:center; font-size:15px }
+.versao-tipi time { font-weight:800 }
+.versao-tipi b { display:flex; gap:8px; align-items:center; font-size:14px }
+.versao-tipi code { color:var(--muted); font-size:13px }
+@media(max-width:850px) {
+  .topo-tipi { grid-template-columns:1fr; gap:22px }
+  .totais-tipi span { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap }
+  .legenda-tipi div { padding:0 10px; gap:8px }
+}
+@media(max-width:640px) {
+  .edicao-tipi { padding:18px }
+  .legenda-tipi { grid-template-columns:1fr; gap:10px; padding:14px 6px; margin-top:16px }
+  .legenda-tipi div+div { border:none }
+  .versao-tipi { grid-template-columns:1fr auto; gap:8px }
+  .versao-tipi span { grid-column:1/-1; grid-row:2 }
+  .versao-tipi code { grid-area:1/2; justify-self:end }
+  .versao-tipi b { grid-column:1/-1 }
+}
