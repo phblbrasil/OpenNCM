@@ -26,7 +26,7 @@ Consulte [IBS e CBS](https://openncm.pedrobrasil.com.br/ibs-cbs) por CST, cClass
 
 A [TIPI](https://openncm.pedrobrasil.com.br/tipi) inclui a linha básica do IPI e as exceções por descrição. A consulta por código e a busca paginada retornam `tributos.ipi`. Veja [versões, limites de uso e revisão diária](docs/tipi.md).
 
-Use [a documentação interativa](https://openncm.pedrobrasil.com.br/api?search=cafe+torrado&chapter=09&page=2&limit=1) para experimentar a busca gratuita. A rota `GET /v1/ncm` aceita `search` (descrição ou prefixo numérico), `chapter` (dois dígitos), `page` (a partir de 1) e `limit` (1 a 100, padrão 20). Cada página inclui a data de referência, o total e os itens em ordem de código. Confira se a referência continua igual ao percorrer várias páginas.
+Use [a documentação interativa](https://openncm.pedrobrasil.com.br/api?search=cafe+torrado&chapter=09&page=2&limit=1) para experimentar a busca gratuita. A rota `GET /v1/ncm` aceita `search` (descrição ou prefixo numérico), `chapter` (dois dígitos), `page` (a partir de 1) e `limit` (1 a 100, padrão 20). Cada página inclui a data de referência, o total e os itens por relevância textual ou por código nas listagens e consultas numéricas. A [busca por nome comercial e o autocomplete](docs/busca.md) usam o mesmo algoritmo no portal e na API. Consulte [fontes e versões](https://openncm.pedrobrasil.com.br/fontes). Confira se a referência continua igual ao percorrer várias páginas.
 
 O build gera o [diretório de capítulos](https://openncm.pedrobrasil.com.br/capitulos), as páginas individuais e o [sitemap](https://openncm.pedrobrasil.com.br/sitemap.xml). A função de busca usa Node.js e compartilha a normalização com o navegador.
 

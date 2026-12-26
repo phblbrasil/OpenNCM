@@ -417,10 +417,33 @@ pagina("/tipi", "Tabela do IPI por NCM e exceções da TIPI | OpenNCM",
   <h2>Histórico de edições</h2><p>As datas indicam a publicação no OpenNCM. A vigência legal deve ser conferida nos atos oficiais. Cada arquivo contém a tabela daquela edição, com códigos de oito dígitos como chaves.</p>
   ${edicoes}<div class="exemplos-api"><a href="/v1/tributos/ipi.json">Catálogo JSON</a><a href="/api?codigo=22011000">Testar na API</a></div></article>`,
   "CollectionPage", [["TIPI", "/tipi"]]);
+const publicacoes = [
+  ["IPI · TIPI", "tipi", "ipi", edicao, edicao.edicao],
+  ["Imposto de Importação · TEC", "ii", "ii", catalogoII.versoes[0], "Planilha de " + dataBR(tabelaII.atualizacao)],
+  ["Ex-tarifários de BK e BIT", "ex-tarifarios", "ex-tarifarios", catalogoEx.versoes[0], "Arquivo de " + dataBR(tabelaEx.arquivo_modificado_em)],
+  ["IBS e CBS · SVRS", "ibs-cbs", "ibs-cbs", catalogoSVRS.versoes[0], "CST e cClassTrib"],
+  ["Imposto Seletivo", "is", "is", catalogoIS.versoes[0], "NCMIS de " + dataBR(fontesIS.ncm.publicacao)]
+];
+pagina("/fontes", "Fontes oficiais e versões das tabelas fiscais | OpenNCM",
+  "Confira a data de referência da NCM, as fontes dos tributos e as edições publicadas no OpenNCM.",
+  `<article><div class="etiqueta"><i></i>Dados abertos</div>
+    <h1>Fontes e versões<em>.</em></h1>
+    <p>A data de publicação indica quando incorporamos uma edição. Confira a vigência de cada regra no ato oficial. As rotinas diárias preservam a última versão publicada durante a revisão de alterações fiscais.</p>
+    <section class="painel ipi"><div class="etiqueta">${itens.length.toLocaleString("pt-BR")} códigos · Referência de ${data}</div>
+    <h2>NCM · Receita Federal</h2>
+    <p>Os nomes comerciais e as sugestões de grafia auxiliam a busca. As descrições e a hierarquia vêm do Classif. Confira o material, a função e as características técnicas do produto antes de selecionar um código.</p>
+    <div class="exemplos-api"><a href="${escapar(tabela.fonte)}">Classif ↗</a><a href="/v1/ncm.json">Tabela JSON</a><a href="https://github.com/phblbrasil/OpenNCM/blob/main/site/sinonimos.mjs">Dicionário comercial ↗</a></div></section>
+    ${publicacoes.map(([titulo,rota,arquivo,v,nota]) => `<section class="classe">
+      <h2><a href="/${rota}">${titulo}</a></h2><p>${escapar(nota)} · Publicada no OpenNCM em ${dataBR(v.publicada_em)}</p>
+      <div class="exemplos-api"><a href="${escapar(v.fonte)}">Fonte oficial ↗</a><a href="/v1/tributos/${arquivo}.json">Versões</a><a href="/v1/tributos/${arquivo}/${v.versao}.json">Edição ${v.versao.slice(0,8)} ↓</a></div></section>`).join("")}
+    <h2>Encontrou uma divergência?</h2><p>Informe o termo pesquisado, a NCM e o link da fonte. O relato é público. Evite dados de clientes ou documentos fiscais.</p>
+    <div class="exemplos-api"><a href="https://github.com/phblbrasil/OpenNCM/issues/new">Reportar no GitHub ↗</a><a href="https://github.com/phblbrasil/OpenNCM/actions">Ver execuções diárias ↗</a></div>
+  </article>`, "CollectionPage", [["Fontes e versões", "/fontes"]]);
+
 pagina("/capitulos", "Capítulos da NCM brasileira | OpenNCM", "Navegue por capítulo e consulte a descrição e o ato legal de cada NCM.",
   `<article><h1>Capítulos da NCM<em>.</em></h1>${diretorio}</article>`, "CollectionPage", [["Capítulos", "/capitulos"]]);
 pagina("/", "Consulta de NCM por código ou descrição | OpenNCM",
-  "Pesquise a tabela NCM brasileira por código, descrição e capítulo. Consulte a hierarquia, vigência e ato legal com dados do Classif da Receita Federal.",
+  "Pesquise a tabela NCM brasileira por nome comercial, código, descrição e capítulo. Consulte a hierarquia, vigência e ato legal com dados do Classif da Receita Federal.",
   modelos.inicio.replace("<!-- amostra -->", () => links(itens.slice(0, 10)))
     .replace("Carregando…", itens.length.toLocaleString("pt-BR") + " códigos"), "WebSite");
 pagina("/api", "API NCM gratuita – Documentação e exemplos | OpenNCM",

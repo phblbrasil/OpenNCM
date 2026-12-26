@@ -1,4 +1,4 @@
-import { filtrar, normalizar } from "./filtros.mjs";
+import { filtrar, normalizar, preparar, sugestoes } from "./filtros.mjs";
 import { ilustrar } from "./caixa.js";
 
 const $ = seletor => document.querySelector(seletor);
@@ -38,7 +38,7 @@ async function tarifas() {
   const resposta = await fetch("/tec.json");
   if (!resposta.ok) throw Error("Não foi possível carregar a TEC.");
   const itens = (await resposta.json()).map(([codigo, descricao, tec, br, anexos]) =>
-    ({ codigo, descricao, tec, br, anexos, busca: normalizar(descricao) }));
+    ({ ...preparar(codigo, descricao), descricao, tec, br, anexos }));
   const busca = $("#buscar-ii"), filtro = $("#anexo-ii"), lista = $("#produtos-ii");
   const mais = $("#mais-ii");
   function mostrar(limite = 10) {
@@ -62,6 +62,82 @@ async function tarifas() {
   mostrar();
 }
 
+function destacar(el, termo) {
+  const termos = normalizar(termo).split(/[^a-z0-9]+/).filter(t => t.length > 2);
+  if (!termos.length) return;
+  const texto = el.textContent;
+  let pos = 0;
+  el.replaceChildren();
+  for (const m of texto.matchAll(/[\p{L}\p{M}\d]+/gu)) {
+    if (!termos.some(t => normalizar(m[0]).startsWith(t))) continue;
+    el.append(texto.slice(pos, m.index), elemento("mark", m[0]));
+    pos = m.index + m[0].length;
+  }
+  el.append(texto.slice(pos));
+}
+
+function completarBusca(campo) {
+  const painel = $("#sugestoes");
+  let ativo = -1;
+  function fechar() {
+    ativo = -1;
+    painel.hidden = true;
+    campo.setAttribute("aria-expanded", "false");
+    campo.removeAttribute("aria-activedescendant");
+  }
+  function escolher(codigo) {
+    fechar();
+    sessionStorage.setItem("consulta", location.search);
+    location.assign("/ncm/" + codigo);
+  }
+  function abrir(resultados) {
+    fechar();
+    painel.replaceChildren();
+    if (campo.value.trim().length < 2 || !resultados.length) return;
+    for (const s of sugestoes(resultados)) {
+      const opcao = elemento("div", "", "sugestao");
+      opcao.id = "opcao-" + s.codigo;
+      opcao.dataset.codigo = s.codigo;
+      opcao.setAttribute("role", "option");
+      opcao.setAttribute("aria-selected", "false");
+      const rotulo = s.correspondencia?.termo;
+      const nome = elemento("b", rotulo || s.descricao);
+      destacar(nome, campo.value);
+      const resumo = elemento("span", "", "resumo-opcao");
+      const detalhe = rotulo ? s.descricao + " · " + s.contexto : s.contexto;
+      resumo.append(nome, elemento("small", detalhe));
+      opcao.append(elemento("strong", formatar(s.codigo)), resumo);
+      opcao.onmousedown = evento => evento.preventDefault();
+      opcao.onclick = () => escolher(s.codigo);
+      painel.append(opcao);
+    }
+    painel.hidden = false;
+    campo.setAttribute("aria-expanded", "true");
+  }
+  campo.onblur = fechar;
+  campo.onkeydown = evento => {
+    if (evento.isComposing) return;
+    if (evento.key === "Escape" && !painel.hidden) {
+      evento.preventDefault();
+      fechar();
+    } else if (["ArrowDown", "ArrowUp"].includes(evento.key) && painel.childElementCount) {
+      evento.preventDefault();
+      painel.hidden = false;
+      campo.setAttribute("aria-expanded", "true");
+      const opcoes = painel.children;
+      const passo = evento.key === "ArrowDown" ? 1 : -1;
+      ativo = ativo < 0 ? (passo === 1 ? 0 : opcoes.length - 1) : (ativo + passo + opcoes.length) % opcoes.length;
+      for (const el of opcoes) el.setAttribute("aria-selected", String(el === opcoes[ativo]));
+      campo.setAttribute("aria-activedescendant", opcoes[ativo].id);
+      opcoes[ativo].scrollIntoView({block:"nearest"});
+    } else if (evento.key === "Enter" && ativo >= 0) {
+      evento.preventDefault();
+      escolher(painel.children[ativo].dataset.codigo);
+    }
+  };
+  return { abrir, fechar };
+}
+
 async function consulta() {
   $("#home").hidden = false;
   $("#consulta").ariaCurrent = "page";
@@ -79,17 +155,28 @@ async function consulta() {
   const capitulos = new Map();
   const registros = indice.map(([codigo, descricao]) => {
     const capitulo = codigo.slice(0, 2);
-    const partes = descricao.split(" › ");
-    capitulos.set(capitulo, partes[0]);
-    return { codigo, capitulo, partes, busca: normalizar(descricao) };
+    const registro = preparar(codigo, descricao);
+    capitulos.set(capitulo, registro.partes[0]);
+    return { ...registro, capitulo };
   });
   for (const [id, nome] of capitulos) filtro.add(new Option(id + " – " + nome, id));
   if (capitulos.has(parametros.get("cap"))) filtro.value = parametros.get("cap");
 
-  function renderizar(novaPagina = 1) {
+  const completar = completarBusca(campo);
+  function renderizar(novaPagina = 1, digita = false) {
     const cap = filtro.value;
     $(".filtro span").textContent = cap ? "Capítulo " + cap : "Todos os capítulos";
     const resultados = filtrar(registros, campo.value, cap);
+    const aviso = $("#aviso-busca");
+    const match = resultados[0]?.correspondencia;
+    aviso.hidden = !match;
+    if (match) {
+      const origem = match.tipo === "correcao" ? "Sugestão de grafia" : "Nome comercial";
+      aviso.textContent = origem + " · " + match.termo + ". Confira a descrição oficial e as especificações do produto.";
+    }
+    completar.fechar();
+    $("#sugestoes").replaceChildren();
+    if (digita) completar.abrir(resultados);
     const paginas = Math.ceil(resultados.length / tamanho);
     pagina = Math.max(1, Math.min(Math.trunc(novaPagina), paginas));
     const params = new URLSearchParams();
@@ -100,7 +187,7 @@ async function consulta() {
     $("#total").textContent = formato.format(resultados.length) + (resultados.length === 1 ? " código" : " códigos");
     lista.replaceChildren();
     const inicio = (pagina - 1) * tamanho;
-    for (const { codigo, capitulo, partes } of resultados.slice(inicio, inicio + tamanho)) {
+    for (const { codigo, capitulo, partes, correspondencia } of resultados.slice(inicio, inicio + tamanho)) {
       const linha = elemento("div", "", "grade registro");
       const link = elemento("a", formatar(codigo));
       link.href = "/ncm/" + codigo;
@@ -113,8 +200,17 @@ async function consulta() {
       copiar(copiarCodigo, () => codigo);
       const celula = elemento("div", "", "linha");
       celula.append(link, copiarCodigo);
-      const descricao = elemento("div", partes.at(-1), "texto");
-      descricao.append(elemento("small", partes.slice(1, -1).join(" › ").replace(/:$/, "") || partes[0]));
+      const descricao = elemento("div", "", "texto");
+      const nome = elemento("span", partes.at(-1));
+      const contexto = elemento("small", partes.slice(1, -1).join(" › ").replace(/:$/, "") || partes[0]);
+      if (correspondencia) {
+        const apelido = elemento("b", correspondencia.termo, "apelido");
+        destacar(apelido, campo.value);
+        descricao.append(apelido);
+      }
+      destacar(nome, campo.value);
+      destacar(contexto, campo.value);
+      descricao.append(nome, contexto);
       linha.append(celula, descricao, elemento("span", capitulo + " · " + partes[0], "capitulo"), elemento("i"));
       lista.append(linha);
     }
@@ -137,7 +233,11 @@ async function consulta() {
   }
   $("#anterior").onclick = () => navegar(pagina - 1);
   $("#proxima").onclick = () => navegar(pagina + 1);
-  campo.oninput = filtro.onchange = () => renderizar();
+  campo.oninput = evento => { if (!evento.isComposing) renderizar(1, true); };
+  campo.onfocus = () => {
+    if (campo.value.trim().length >= 2) renderizar(pagina, true);
+  };
+  filtro.onchange = () => renderizar();
   $("#busca").onsubmit = evento => {
     evento.preventDefault();
     navegar(1);
@@ -201,26 +301,31 @@ function documentacao() {
   const cap = $("#cap");
   const page = $("#page");
   const limit = $("#limit");
-  termo.value = parametros.get("search")?.slice(0, 100) || "";
+  termo.value = (parametros.get("autocomplete") ?? parametros.get("search"))?.slice(0, 100) || "";
   cap.value = parametros.get("chapter") || "";
   page.value = parametros.get("page") || "1";
-  limit.value = parametros.get("limit") || "20";
-  let rota = parametros.has("ex") ? "ex" : ["search", "chapter", "page", "limit"].some(p => parametros.has(p)) ? "busca" : "codigo";
+  limit.value = parametros.get("limit") || (parametros.has("autocomplete") ? "5" : "20");
+  let rota = parametros.has("autocomplete") ? "autocomplete" : parametros.has("ex") ? "ex" : ["search", "chapter", "page", "limit"].some(p => parametros.has(p)) ? "busca" : "codigo";
   let requisicao;
   campo.value = (parametros.get("ex") ?? parametros.get("codigo"))?.slice(0, 10) || "09012100";
   function atualizar() {
     requisicao?.abort();
     const codigo = campo.value.replaceAll(".", "").trim();
-    const busca = rota === "busca";
+    const completar = rota === "autocomplete";
+    const busca = rota === "busca" || completar;
+    termo.required = completar;
+    termo.minLength = completar ? 2 : 0;
+    page.disabled = page.parentElement.hidden = completar;
+    limit.max = completar ? 10 : 100;
     $("#individual").hidden = $("#individual").disabled = rota !== "codigo" && rota !== "ex";
     $("#filtros").hidden = $("#filtros").disabled = !busca;
     const url = new URL("/v1/ncm", location.origin);
     if (busca) {
-      if (termo.value.trim()) url.searchParams.set("search", termo.value.trim());
+      if (termo.value.trim()) url.searchParams.set(completar ? "autocomplete" : "search", termo.value.trim());
       if (cap.value) url.searchParams.set("chapter", cap.value);
-      url.searchParams.set("page", page.value);
+      if (!completar) url.searchParams.set("page", page.value);
       url.searchParams.set("limit", limit.value);
-      $("#instrucao").textContent = "Combine os filtros ou deixe a busca em branco para listar os códigos.";
+      $("#instrucao").textContent = completar ? "Digite pelo menos duas letras ou dígitos. A resposta traz até dez sugestões sem tributos." : "Combine os filtros ou deixe a busca em branco para listar os códigos.";
     } else if (rota === "codigo") {
       url.pathname += "/" + codigo;
       $("#instrucao").textContent = "Informe os oito dígitos, com ou sem pontos.";
@@ -234,7 +339,7 @@ function documentacao() {
       url.pathname += ".json";
       $("#instrucao").textContent = "Retorna todos os códigos. A prévia mostra os dois primeiros.";
     }
-    const valido = form.checkValidity() && (!["codigo", "ex"].includes(rota) || /^\d{8}$/.test(codigo));
+    const valido = form.checkValidity() && (!completar || termo.value.trim().length >= 2) && (!["codigo", "ex"].includes(rota) || /^\d{8}$/.test(codigo));
     executar.disabled = $("#curl").disabled = !valido;
     $("#comando").textContent = valido ? 'curl "' + url + '"' : "Confira os campos da consulta.";
     $("#abrir").href = valido ? url : "";
@@ -252,6 +357,10 @@ function documentacao() {
   for (const botao of document.querySelectorAll(".rota")) {
     botao.onclick = () => {
       rota = botao.dataset.rota;
+      if (rota === "autocomplete") {
+        if (Number(limit.value) > 10) limit.value = 5;
+        if (!termo.value) termo.value = "gela";
+      }
       if (rota === "ex" && campo.value === "09012100") campo.value = "73081000";
       atualizar();
     };

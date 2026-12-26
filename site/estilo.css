@@ -238,3 +238,20 @@ nav a { white-space:nowrap }
 .lista-ex summary span { font-weight:500 }
 .lista-ex details[open] summary span { display:none }
 .aviso-ex { padding:12px; background:#fff2dd; border-left:3px solid var(--accent) }
+
+#busca { position:relative }
+#sugestoes { position:absolute; top:calc(100% + 8px); left:-1px; right:-1px; z-index:5; background:white; border:1px solid var(--line); border-radius:12px; padding:6px; box-shadow:0 16px 32px #1916091c; max-height:min(410px,50vh); overflow:auto }
+.sugestao { display:flex; align-items:center; gap:16px; padding:12px; cursor:pointer; border-radius:8px; font-size:14px }
+.sugestao strong { font:600 14px ui-monospace,Consolas,monospace }
+.resumo-opcao { min-width:0 }
+.resumo-opcao small { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.4 }
+.resumo-opcao b { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.sugestao:hover,.sugestao[aria-selected=true] { background:#fff1df }
+.sugestao[aria-selected=true] { box-shadow:inset 3px 0 var(--accent) }
+mark { background:#ffe0b9; color:inherit; border-radius:3px }
+.apelido { display:block; margin-bottom:4px; font-size:13px; color:#914100 }
+#aviso-busca { font-size:14px; color:#504639; margin:0 0 15px }
+@media(max-width:480px) {
+  .sugestao { padding:10px 6px; gap:10px; font-size:13px }
+  .sugestao strong { font-size:12px }
+}

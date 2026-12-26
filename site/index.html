@@ -30,10 +30,11 @@
           <h1>Consulta de NCM<em>.</em></h1>
           <form id="busca" role="search">
             <img alt="" src="/icons/search.svg">
-            <input type="search" placeholder="Código ou descrição do produto" maxlength="100" aria-label="Código ou descrição do produto" autocomplete="off">
+            <input type="search" placeholder="Código ou produto" maxlength="100" aria-label="Código ou descrição do produto" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugestoes">
             <button class="primario">Buscar <img alt="" src="/icons/arrow-right.svg"></button>
+            <div id="sugestoes" role="listbox" aria-label="Sugestões de NCM" hidden></div>
           </form>
-          <div class="exemplos">Exemplos<button>Café torrado</button><button>Medicamentos</button><button>8471</button></div>
+          <div class="exemplos">Exemplos<button>Café torrado</button><button>Geladeira</button><button>8471</button></div>
         </div>
       </section>
       <section class="tabela" id="resultados">
@@ -45,6 +46,7 @@
           </div>
           <a class="botao" href="/v1/ncm.json" download><img alt="" src="/icons/download.svg">Baixar JSON</a>
         </div>
+        <p id="aviso-busca" role="status" hidden></p>
         <div class="cabecalho grade"><span>Código NCM</span><span>Descrição</span><span>Capítulo</span></div>
         <div id="lista"><!-- amostra --></div>
         <div class="paginacao">
@@ -78,6 +80,7 @@
           <h2>Endpoints</h2>
           <button class="rota" data-rota="codigo"><b>GET</b> /v1/ncm/{codigo}</button>
           <button class="rota" data-rota="busca"><b>GET</b> /v1/ncm</button>
+          <button class="rota" data-rota="autocomplete"><b>GET</b> Sugestões de NCM</button>
           <button class="rota" data-rota="tabela"><b>GET</b> /v1/ncm.json</button>
           <button class="rota" data-rota="ipi"><b>GET</b> /v1/tributos/ipi.json</button>
           <button class="rota" data-rota="ibs-cbs"><b>GET</b> /v1/tributos/ibs-cbs.json</button>
@@ -91,7 +94,7 @@
               <input id="codigo" inputmode="numeric" maxlength="10" value="09012100" required>
             </fieldset>
             <fieldset id="filtros" hidden disabled>
-              <label for="termo">Descrição ou prefixo do código</label>
+              <label for="termo">Produto, descrição ou código</label>
               <input id="termo" maxlength="100" placeholder="Café torrado">
               <label for="cap">Capítulo</label>
               <select id="cap"><option value="">Todos os capítulos</option><!-- opcoes --></select>
@@ -113,13 +116,16 @@
         </section>
       </div>
       <h2>Busca e paginação</h2>
-      <p>Use <code>search</code> para pesquisar até 100 caracteres na hierarquia ou um prefixo numérico. A busca ignora acentos e maiúsculas e prioriza a expressão exata. Use <code>chapter</code> com dois dígitos para restringir o capítulo.</p>
-      <p>Os códigos vêm em ordem crescente. <code>page</code> começa em 1 e <code>limit</code> aceita de 1 a 100 registros (padrão 20). A resposta traz total, pagina, limite, paginas e itens. Páginas além da última retornam uma lista vazia.</p>
+      <p>Use <code>search</code> para pesquisar por nome comercial, descrição ou prefixo da NCM (até 100 caracteres). A busca ignora acentos, maiúsculas e hífens. O campo opcional <code>correspondencia</code> identifica o termo comercial ou a correção de grafia usada. Confira as especificações antes de escolher uma NCM. Use <code>chapter</code> com dois dígitos para restringir o capítulo.</p>
+      <p>Resultados textuais vêm por relevância. Consultas numéricas e listagens vêm por código. <code>page</code> começa em 1 e <code>limit</code> aceita de 1 a 100 registros (padrão 20). A resposta traz total, pagina, limite, paginas e itens. Páginas além da última retornam uma lista vazia.</p>
       <div class="exemplos-api">
+        <a href="/api?search=notebook">Nome comercial</a>
+        <a href="/api?autocomplete=gela">Autocomplete</a>
         <a href="/api?search=cafe+torrado">Buscar café torrado</a>
         <a href="/api?chapter=09&page=2&limit=5">Capítulo 09 · página 2</a>
         <a href="/api?search=cafe+torrado&chapter=09&page=1&limit=1">Combinar filtros</a>
       </div>
+      <p>Use <code>autocomplete</code> com 2 a 100 caracteres em vez de <code>search</code>. Aceita <code>chapter</code> e <code>limit</code> de 1 a 10 (padrão 5). Retorna <code>referencia</code> e <code>sugestoes</code> com código, descrição e contexto, sem paginação ou tributos.</p>
       <h2>Imposto de Importação</h2>
       <p>Consulte <code>tributos.ii</code> na ficha ou na busca. <code>tec_percentual</code> é a TEC do Anexo I. <code>anexo_ii</code> informa a tarifa brasileira listada e seu fundamento. Os valores são pontos percentuais. Um campo nulo indica ausência de dado.</p>
       <p>Confira <code>excecoes</code> na data de referência e <code>excecoes_futuras</code>. Cada linha traz o anexo, Ex, prazo, cota e ato. Verifique também <code>tabelas_aeronauticas</code>. Consulte todas as regras e notas em <code>/v1/tributos/ii/{versao}.json</code>.</p>
@@ -150,6 +156,6 @@
     <!-- pagina -->
     <p role="alert" id="erro" hidden></p>
   </main>
-  <footer class="wrap"><a href="/capitulos">Capítulos da NCM</a><a href="https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/classificacao-fiscal-de-mercadorias/download-ncm-nomenclatura-comum-do-mercosul">Fonte · Receita Federal / Classif ↗</a><span id="data"></span><a href="https://pedrobrasil.com.br">Pedro Brasil ↗</a></footer>
+  <footer class="wrap"><a href="/fontes">Fontes e versões</a><a href="/capitulos">Capítulos da NCM</a><a href="https://www.gov.br/receitafederal/pt-br/assuntos/aduana-e-comercio-exterior/classificacao-fiscal-de-mercadorias/download-ncm-nomenclatura-comum-do-mercosul">Fonte · Receita Federal / Classif ↗</a><span id="data"></span><a href="https://pedrobrasil.com.br">Pedro Brasil ↗</a></footer>
 </body>
 </html>
