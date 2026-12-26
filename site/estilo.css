@@ -206,4 +206,12 @@ fieldset { padding:0; margin:0; border:0; min-width:0 }
 nav a { white-space:nowrap }
 @media(max-width:760px) { nav { gap:14px } .git { display:none } }
 @media(max-width:480px) { nav { gap:10px; font-size:12px } .marca { font-size:19px; gap:6px } .rota { font-size:13px } }
-@media(max-width:380px) { #consulta { display:none } .lista-rtc .selo { margin:5px 0 } }
+@media(max-width:420px) { #consulta { display:none } .lista-rtc .selo { margin:5px 0 } }
+@media(max-width:360px) { nav { gap:8px } .marca i { display:none } }
+.seletivo .classe { padding:14px 0 }
+.seletivo details { margin-top:15px }
+.seletivo summary { font-weight:750; cursor:pointer }
+.seletivo .ipi-topo { overflow-wrap:anywhere }
+#produtos-is { max-height:340px }
+#classes details:target { background:#fff5e9 }
+.seletivo small, #classes small { white-space:normal; overflow-wrap:anywhere }

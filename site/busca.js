@@ -166,7 +166,7 @@ function documentacao() {
     } else if (rota === "codigo") {
       url.pathname += "/" + codigo;
       $("#instrucao").textContent = "Informe os oito dígitos, com ou sem pontos.";
-    } else if (rota === "ipi" || rota === "ibs-cbs") {
+    } else if (["ipi", "ibs-cbs", "is"].includes(rota)) {
       url.pathname = "/v1/tributos/" + rota + ".json";
       $("#instrucao").textContent = "Lista as edições publicadas, da mais recente para a mais antiga.";
     } else {
@@ -223,7 +223,7 @@ function documentacao() {
 }
 
 function classificacoes() {
-  $('nav a[href="/ibs-cbs"]').ariaCurrent = "page";
+  document.querySelector('nav a[href="' + caminho + '"]').ariaCurrent = "page";
   const campo = $("#pesquisar-classe");
   const nfe = $("#somente-nfe");
   const linhas = Array.from(document.querySelectorAll("#classes details"), el => ({
@@ -240,11 +240,32 @@ function classificacoes() {
   }
   campo.oninput = nfe.onchange = filtrarClasses;
   filtrarClasses();
+  if (caminho === "/is") {
+    const busca = $("#buscar-is");
+    const produtos = document.querySelectorAll("#produtos-is a");
+    busca.oninput = () => {
+      const termos = normalizar(busca.value).split(" ");
+      let total = 0;
+      for (const produto of produtos) {
+        const texto = normalizar(produto.textContent);
+        produto.hidden = !termos.every(t => texto.includes(t));
+        if (!produto.hidden) total++;
+      }
+      $("#total-is").textContent = total + (total === 1 ? " código" : " códigos");
+    };
+    if (/^#is-[0-9]{6}$/.test(location.hash)) {
+      const alvo = document.getElementById(location.hash.slice(1));
+      if (alvo) {
+        alvo.open = true;
+        alvo.scrollIntoView({ block: "center" });
+      }
+    }
+  }
 }
 
 try {
   if (caminho === "/api") documentacao();
-  else if (caminho === "/ibs-cbs") classificacoes();
+  else if (caminho === "/ibs-cbs" || caminho === "/is") classificacoes();
   else if (caminho === "/tipi") $('nav a[href="/tipi"]').ariaCurrent = "page";
   else if (location.hash === "#api") location.replace("/api");
   else if (caminho.startsWith("/ncm/")) await detalhe(caminho.slice(5));

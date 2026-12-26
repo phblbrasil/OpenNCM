@@ -64,8 +64,8 @@ def notificacoes_ipi(codigos):
     return mudancas_ipi(anterior, nova, codigos)
 
 
-def notificacoes_svrs(antes, depois):
-    arquivo = "tributos/ibs-cbs.json"
+def notificacoes_fiscais(tipo, antes, depois):
+    arquivo = f"tributos/{tipo}.json"
     ref = "origin/indexnow-confirmado"
     atual = json.loads(Path(arquivo).read_bytes())["ultima"]
     anterior = None
@@ -74,7 +74,7 @@ def notificacoes_svrs(antes, depois):
     if anterior == atual and antes == depois:
         return set()
     # Reutiliza a seleção da API para detectar inclusive início e fim de vigência.
-    rotas = subprocess.check_output(["node", "poc/urls_svrs.mjs", anterior or "", antes, depois])
+    rotas = subprocess.check_output(["node", "poc/urls_fiscais.mjs", tipo, anterior or "", antes, depois])
     return {ORIGEM + rota for rota in json.loads(rotas)}
 
 
@@ -104,7 +104,8 @@ if __name__ == "__main__":
     antes, depois = indexar(antiga), indexar(atual)
     urls = sorted(set(mudancas(list(antes.values()), list(depois.values())))
                   | notificacoes_ipi(depois)
-                  | notificacoes_svrs(antiga["referencia"], atual["referencia"]))
+                  | notificacoes_fiscais("ibs-cbs", antiga["referencia"], atual["referencia"])
+                  | notificacoes_fiscais("is", antiga["referencia"], atual["referencia"]))
     for inicio in range(0, len(urls), 10000):
         enviar(urls[inicio:inicio+10000])
     if urls:

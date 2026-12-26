@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buscar } from "../api/buscar.mjs";
-import { tributos, catalogo, ibsCbs, svrs } from "../tributos.mjs";
+import { tributos, catalogo, ibsCbs, svrs, seletivo } from "../tributos.mjs";
 
 test("o catálogo aponta para o arquivo correto e para a ficha publicada", async () => {
   const ler = nome => JSON.parse(readFileSync("dist/v1/" + nome + ".json", "utf8"));
@@ -66,4 +66,45 @@ test("a edição pública da SVRS é a mesma na API, na ficha e no arquivo", asy
   const busca = await buscar(new Request("https://openncm.pedrobrasil.com.br/v1/ncm?q=" + codigo));
   assert.deepEqual((await busca.json()).itens[0].tributos.ibs_cbs, ficha.tributos.ibs_cbs);
   assert.equal(ficha.tributos.ibs_cbs.versao, catalogo.ultima);
+});
+
+const baseIS = JSON.parse(readFileSync("tributos/is/8e1dccd93fe4f29b22f050fee7f38e113bc98cbc7ef228b06a4da8cb2f8f37eb.json"));
+
+test("IS separa prévia, vigência, encerramento e códigos sem linha", () => {
+  const antes = seletivo("22021000", "2027-02-01", baseIS);
+  assert.equal(antes.situacao, "futura");
+  assert.equal(antes.linhas.length, 0);
+  assert.equal(antes.classificacoes_nfe.length, 0);
+  assert.equal(antes.previa_nfe.data, "2027-02-02");
+  const inicio = seletivo("22021000", "2027-02-02", baseIS);
+  assert.deepEqual(inicio.linhas.map(r => r.ex), [null, "01"]);
+  assert.equal(inicio.linhas[0].pIS, 2.6);
+  assert.equal(inicio.previa_nfe, null);
+  assert.deepEqual(inicio.classificacoes_nfe, antes.previa_nfe.classificacoes);
+  assert.ok(inicio.classificacoes_nfe.every(c => c.cClassTribIS !== "000006"));
+  assert.equal(seletivo("27011100", "2027-12-31", baseIS).linhas[0].pIS, 0);
+  assert.equal(seletivo("27011100", "2028-01-01", baseIS).situacao, "encerrada");
+  assert.equal(seletivo("09012100", "2027-02-02", baseIS).situacao, "sem_linha");
+});
+
+test("IS preserva fórmula, unidade e hipóteses conforme prefixo", () => {
+  const auto = seletivo("87032100", "2027-02-02", baseIS);
+  assert.equal(auto.linhas[0].pIS, null);
+  assert.ok(auto.linhas[0].regra_aliquota);
+  assert.ok(auto.classificacoes_nfe.some(c => c.cClassTribIS === "200001"));
+  const tabaco = seletivo("24022000", "2027-02-02", baseIS);
+  assert.ok(!tabaco.classificacoes_nfe.some(c => c.cClassTribIS === "200001"));
+  assert.equal(tabaco.linhas[0].adRemIS, 3.5);
+  assert.equal(tabaco.linhas[1].adRemIS, null);
+});
+
+test("IS no catálogo, busca e ficha", async () => {
+  const indice = JSON.parse(readFileSync("dist/v1/tributos/is.json"));
+  const tabela = JSON.parse(readFileSync("dist/v1/tributos/is/" + indice.ultima + ".json"));
+  assert.equal(tabela.versao, indice.ultima);
+  const codigo = JSON.parse(readFileSync("dados.json")).itens.find(i => tabela.itens[i.codigo]).codigo;
+  const detalhe = JSON.parse(readFileSync("dist/v1/ncm/" + codigo + ".json"));
+  const busca = await buscar(new Request("https://openncm.pedrobrasil.com.br/v1/ncm?q=" + codigo));
+  assert.deepEqual((await busca.json()).itens[0].tributos.is, detalhe.tributos.is);
+  assert.equal(detalhe.tributos.is.versao, indice.ultima);
 });

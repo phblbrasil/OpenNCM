@@ -1,5 +1,6 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { catalogo, edicao, tabelaIPI, tributos, catalogoSVRS, svrs, vigente } from "./tributos.mjs";
+import { catalogoIS, tabelaIS } from "./tributos.mjs";
 
 const origem = "https://openncm.pedrobrasil.com.br";
 const tabela = JSON.parse(readFileSync("dados.json", "utf8"));
@@ -119,6 +120,34 @@ function painelReforma(tributo) {
     <p>${escapar(tributo.ressalva)} <a href="${escapar(tributo.fonte)}">Fonte oficial ↗</a></p>${grupos.join("")}</section>`;
 }
 
+const dataBR = dia => dia.split("-").reverse().join("/");
+const intervaloIS = r => dataBR(r.inicio) + (r.fim ? " a " + dataBR(r.fim) : " em diante");
+const rotulosIS = { futura: "Vigência futura", vigente: "Na tabela vigente",
+  encerrada: "Vigência encerrada", sem_linha: "Sem linha na NCMIS" };
+
+function linhaIS(r) {
+  const valor = r.pIS == null ? escapar(r.regra_aliquota) : percentual.format(r.pIS) + "%";
+  const unidade = r.adRemIS == null ? "" :
+    " · " + r.adRemIS.toLocaleString("pt-BR", {style:"currency", currency:"BRL"}) + " por " + escapar(r.uTrib);
+  return `<div class="classe"><div class="ipi-topo"><b>${r.ex ? "Ex " + r.ex : "Linha básica"}</b>
+    <strong>${valor}${unidade}</strong></div><p>${escapar(r.descricao)}</p>
+    <small>${r.inicio > referencia ? "Prevista para " : "Vigência de "}${intervaloIS(r)} · Fator na importação ${percentual.format(r.fator_importacao)}</small></div>`;
+}
+
+function painelIS(is) {
+  const classes = is.previa_nfe?.classificacoes ?? is.classificacoes_nfe;
+  const lista = classes.map(c => `<p><a href="/is#is-${c.cClassTribIS}">${c.CSTIS} · ${c.cClassTribIS}</a> — ${escapar(c.nome)}</p>`).join("");
+  return `<section class="painel ipi seletivo">
+    <div class="ipi-topo"><div class="etiqueta"><i></i>IS · ${rotulosIS[is.situacao]}</div><a href="/is">Tabela e versões →</a></div>
+    <h2>Imposto Seletivo</h2>
+    <p>${escapar(is.ressalva)}</p>
+    ${[...is.linhas, ...is.linhas_futuras].map(linhaIS).join("")}
+    ${lista ? `<details><summary>${is.previa_nfe ? "Prévia para " + dataBR(is.previa_nfe.data) : "NF-e"} · ${classes.length} classificações possíveis</summary>
+    <p>Selecione conforme a operação. As classes incluem hipóteses de não incidência e suspensão.</p>${lista}</details>` : ""}
+    </section>`;
+}
+
+
 function ficha(item, partes, impostos) {
   const codigo = item.codigo;
   const numero = formatar(codigo);
@@ -130,7 +159,7 @@ function ficha(item, partes, impostos) {
     ["Ato legal", item.ato], ["Capítulo", cap + " · " + partes[0]], ["Tabela de referência", data]
   ];
   const corpo = modelos.registro.replaceAll("{{codigo}}", codigo)
-    .replace("<!-- tributos -->", () => painelIPI(impostos.ipi) + painelReforma(impostos.ibs_cbs))
+    .replace("<!-- tributos -->", () => painelIPI(impostos.ipi) + painelIS(impostos.is) + painelReforma(impostos.ibs_cbs))
     .replace("<!-- resumo -->", () => `<h1>NCM ${numero}</h1><h2 id="descricao">${escapar(titulo)}</h2>
       <p>Na tabela brasileira de ${data}, o código ${codigo} pertence ao capítulo ${cap} e está vigente desde ${escapar(item.inicio)}, conforme ${escapar(item.ato)}.</p>`)
     .replace("<!-- hierarquia -->", () => partes.map(p => `<li>${escapar(p)}</li>`).join(""))
@@ -184,6 +213,46 @@ for (const [cap, { nome, lista }] of capitulos) {
       `${rotulo}${sufixo} da NCM brasileira. ${lista.length} códigos de ${nome}`, corpo, "CollectionPage", trilha);
   }
 }
+
+const codigosIS = itens.filter(i => tabelaIS.itens[i.codigo]);
+const classesIS = Object.entries(tabelaIS.classificacoes).sort(([a], [b]) => a.localeCompare(b)).map(([codigo, c]) => {
+  const cst = tabelaIS.cst[c.cst];
+  const aviso = c.alerta ? `<p><b>${escapar(c.alerta)}</b></p>` : "";
+  const reducao = c.pRedIS == null ? c.regra_reducao : percentual.format(c.pRedIS) + "%";
+  return `<details id="is-${codigo}" class="classe" data-nfe="${c.nfe}">
+    <summary><b>CSTIS ${c.cst} · cClassTribIS ${codigo}</b>
+    <span class="selo">${c.nfe ? "NF-e" : "Outros documentos"}</span><span>${escapar(c.nome)}</span></summary>
+    <p>${escapar(cst.nome)} · ${escapar(c.descricao)}</p>
+    <strong>NCM na tabela · ${escapar(c.ncm_aplicavel)}</strong>
+    <p>${intervaloIS(c)} · ${escapar(c.tipo_aliquota)}${c.pIS != null ? " · " + percentual.format(c.pIS) + "%" : ""}</p>
+    ${reducao ? `<p>Redução · ${escapar(reducao)}</p>` : ""}${aviso}
+    <small>${escapar([c.lc_214 && "LC 214/2025, " + c.lc_214, c.lei_15588 && "Lei 15.588/2026, " + c.lei_15588, c.outras_normas].filter(Boolean).join(" · "))}</small></details>`;
+}).join("");
+const edicoesIS = catalogoIS.versoes.map(v => `<a class="item-ncm" href="/v1/tributos/is/${v.versao}.json">
+  <strong>${dataBR(v.publicada_em)}</strong>${v.total_vinculos_ncm} linhas · ${v.total_classes} classes · ${v.versao.slice(0, 8)} · JSON ↓</a>`).join("");
+const fontesIS = tabelaIS.fontes;
+pagina("/is", "Imposto Seletivo por NCM · CSTIS e cClassTribIS | OpenNCM",
+  "Consulte as alíquotas e regras da NCMIS, as exceções da TIPI e as classificações do Imposto Seletivo.",
+  `<article><div class="etiqueta"><i></i>Reforma tributária · Portal Nacional da NF-e</div>
+  <h1>Imposto Seletivo<em>.</em></h1>
+  <p>Consulte as linhas por NCM e Ex da TIPI. O capítulo IV da <a href="${fontesIS.lei15588.url}">Lei 15.588/2026</a> produz efeitos a partir de <strong>02/02/2027</strong>. Confira também o art. 409 e o Anexo XVII da <a href="${fontesIS.lc214.url}">LC 214/2025</a>.</p>
+  <p>O tratamento depende da operação. Verifique, por exemplo, a embalagem de bebidas alcoólicas e produtos fumígenos, a exclusão de caminhões e os requisitos técnicos de veículos. O portal não calcula o imposto devido.</p>
+  <div class="exemplos-api"><a href="/ncm/22021000">Bebidas</a><a href="/ncm/87032100">Veículos</a><a href="/ncm/24022000">Cigarros</a><a href="/ncm/27011100">Minerais</a></div>
+  <section class="painel ipi"><div class="etiqueta">NCMIS · publicada em ${dataBR(fontesIS.ncm.publicacao)}</div>
+  <h2>Produtos na tabela do IS</h2>
+  <input id="buscar-is" type="search" placeholder="Código ou descrição do produto" aria-label="Buscar produto na NCMIS">
+  <p role="status" id="total-is">${codigosIS.length} códigos</p>
+  <div class="lista-rtc" id="produtos-is">${links(codigosIS)}</div></section>
+  <section class="painel ipi" id="classes"><div class="etiqueta">${Object.keys(tabelaIS.cst).length} CSTIS · ${Object.keys(tabelaIS.classificacoes).length} cClassTribIS</div>
+  <h2>Classificações do IS</h2>
+  <p>“Todos” abrange os produtos com linha vigente na NCMIS. Os demais códigos de mercadoria são prefixos. Confira as datas de cada classe.</p>
+  <div class="filtro-rtc"><input id="pesquisar-classe" type="search" placeholder="CSTIS, cClassTribIS ou descrição" aria-label="Filtrar classificações">
+  <label><input type="checkbox" id="somente-nfe"> Apenas classes de NF-e</label></div>
+  <p id="total-classes" role="status"></p><div class="lista-rtc">${classesIS}</div></section>
+  <h2>Histórico de edições</h2><p>Datas de publicação no OpenNCM. Consulte as tabelas originais no <a href="${tabelaIS.fonte}">Portal da NF-e ↗</a>.</p>
+  ${edicoesIS}<div class="exemplos-api"><a href="/v1/tributos/is.json">Catálogo JSON</a><a href="/api?codigo=22021000">Testar na API</a></div></article>`,
+  "CollectionPage", [["Imposto Seletivo", "/is"]]);
+
 
 const classesSVRS = Object.entries(svrs.classificacoes).sort(([a],[b]) => a.localeCompare(b));
 const tabelaClasses = classesSVRS.map(([codigo, c]) => {

@@ -1,0 +1,61 @@
+name: Monitorar Imposto Seletivo
+on:
+  schedule:
+    - cron: '47 10 * * *'
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: "Após revisão, informe o hash da versão para publicação. Em branco apenas confere."
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: classif-producao
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    if: github.ref == 'refs/heads/main' && github.repository == 'phblbrasil/OpenNCM'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Instalar leitor de XLSX em ambiente isolado
+        run: |
+          python3 -m venv .coletas/venv
+          .coletas/venv/bin/pip install -r poc/requirements-is.txt
+          echo "$PWD/.coletas/venv/bin" >> "$GITHUB_PATH"
+      - name: Conferir integridade do histórico
+        run: python3 poc/test_seletivo.py
+      - name: Coletar, validar e comparar a edição do Imposto Seletivo
+        env:
+          APROVADA: ${{ inputs.versao }}
+        run: python3 poc/seletivo.py "$APROVADA"
+      - name: Guardar proposta e diferenças para revisão
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: IS
+          path: .coletas/proposta-is/*.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Publicar edição aprovada
+        if: inputs.versao != ''
+        run: |
+          python3 poc/test_seletivo.py
+          npm ci --ignore-scripts
+          node build.mjs
+          node --test poc/test_tributos.mjs
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- tributos/
+          git commit -m "Publica edição revisada do Imposto Seletivo" -- tributos/
+          git push origin HEAD:main
+      - name: Confirmar edição em produção
+        run: python3 poc/producao.py is

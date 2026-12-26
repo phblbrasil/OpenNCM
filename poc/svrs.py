@@ -5,9 +5,9 @@ from pathlib import Path
 import re
 import sys
 from urllib.request import urlopen
-from zoneinfo import ZoneInfo
+from edicoes import revisar
 
-from tipi import exigir, gravar, identificador
+from tipi import exigir, identificador
 
 FONTE = "https://dfe-portal.svrs.rs.gov.br/Cff/ClassificacaoTributaria"
 INDICE = Path("tributos/ibs-cbs.json")
@@ -82,49 +82,8 @@ def extrair(html):
     return {"fonte": FONTE, "cst": csts, "classificacoes": classes, "itens": itens}
 
 
-def diferencas(antes, depois):
-    diff = {}
-    for campo in ("cst", "classificacoes", "itens"):
-        a, b = antes.get(campo, {}), depois[campo]
-        diff[campo] = {k: [a.get(k), b.get(k)] for k in sorted(a.keys() | b.keys())
-                       if a.get(k) != b.get(k)}
-    return diff
-
-
 def coletar(aprovacao=""):
-    dados = extrair(baixar())
-    versao = identificador(dados)
-    indice = json.loads(INDICE.read_bytes()) if INDICE.exists() else {"versoes": []}
-    ncms = {x["codigo"] for x in json.loads(Path("dados.json").read_bytes())["itens"]}
-    ausentes = sorted(dados["itens"].keys() - ncms)
-    print(versao, len(dados["cst"]), "CST,", len(dados["classificacoes"]), "classes,",
-          sum(map(len, dados["itens"].values())), "vínculos NCM")
-    print(len(ausentes), "códigos sem correspondência no Classif", ausentes[:15])
-    arquivo = PASTA / (versao + ".json")
-    dados["versao"] = versao
-    if indice.get("ultima") == versao:
-        exigir(json.loads(arquivo.read_bytes()) == dados, "Edição publicada inconsistente")
-        exigir(not aprovacao or aprovacao == versao, "Hash divergente")
-        return
-    exigir(not arquivo.exists(), "Retorno a uma versão anterior. Conferir a fonte")
-    antes = json.loads((PASTA / (indice["ultima"] + ".json")).read_bytes()) if indice["versoes"] else {}
-    diff = diferencas(antes, dados)
-    print("Alterações", {k: len(v) for k, v in diff.items()})
-    gravar(SAIDA / (versao + ".json"), dados)
-    gravar(SAIDA / (versao + "-diff.json"), {**diff, "sem_classif": ausentes})
-    exigir(len(ausentes) <= len(dados["itens"]) * 0.05, "Divergência excessiva com o Classif")
-    if not aprovacao:
-        raise SystemExit("Nova edição aguardando revisão. Consulte o artefato SVRS.")
-    exigir(aprovacao == versao, "Aprovação não corresponde à versão coletada")
-    gravar(arquivo, dados)
-    indice["ultima"] = versao
-    indice["versoes"].insert(0, {
-        "versao": versao, "fonte": FONTE,
-        "publicada_em": datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat(),
-        "total_cst": len(dados["cst"]), "total_classes": len(dados["classificacoes"]),
-        "total_vinculos_ncm": sum(map(len, dados["itens"].values())),
-    })
-    gravar(INDICE, indice)
+    revisar(extrair(baixar()), aprovacao, INDICE, PASTA, SAIDA)
 
 
 if __name__ == "__main__":

@@ -46,6 +46,39 @@ export function ibsCbs(codigo, data, base = svrs) {
   };
 }
 
+export const catalogoIS = json("is");
+export const tabelaIS = json("is/" + catalogoIS.ultima);
+if (tabelaIS.versao !== catalogoIS.ultima || tabelaIS.versao !== catalogoIS.versoes[0].versao) {
+  throw Error("Versão do Imposto Seletivo divergente");
+}
+
+export function seletivo(codigo, referencia, base = tabelaIS) {
+  const registros = base.itens[codigo] ?? [];
+  const linhas = registros.filter(r => vigente(r, referencia));
+  const futuras = registros.filter(r => r.inicio > referencia);
+  const previa = futuras.map(r => r.inicio).sort()[0];
+  // A prévia usa a próxima data em comum, sem antecipar a vigência na consulta.
+  const data = linhas.length ? referencia : previa;
+  const classes = [];
+  if (data) {
+    for (const [id, c] of Object.entries(base.classificacoes)) {
+      const cst = base.cst[c.cst];
+      if (!c.nfe || !vigente(c, data) || !vigente(cst, data)) continue;
+      if (c.ncm_aplicavel !== "todos" && !c.ncm_aplicavel.split(/;\s*/).some(p => codigo.startsWith(p))) continue;
+      classes.push({ cClassTribIS: id, CSTIS: c.cst, nome_cst: cst.nome, nome: c.nome,
+        tipo_aliquota: c.tipo_aliquota, pRedIS: c.pRedIS, regra_reducao: c.regra_reducao,
+        alerta: c.alerta, inicio: c.inicio, fim: c.fim });
+    }
+  }
+  return {
+    versao: base.versao, fonte: base.fonte, referencia,
+    situacao: linhas.length ? "vigente" : previa ? "futura" : registros.length ? "encerrada" : "sem_linha",
+    linhas, linhas_futuras: futuras, classificacoes_nfe: linhas.length ? classes : [],
+    previa_nfe: !linhas.length && previa ? { data: previa, classificacoes: classes } : null,
+    ressalva: "O vínculo na NCMIS não determina incidência ou dispensa. Confira o Ex da TIPI, as características do produto e a operação."
+  };
+}
+
 export function tributos(codigo, referencia) {
   if (!referencia) throw Error("Informe a data da tabela Classif");
   const linha = tabelaIPI.itens[codigo];
@@ -58,5 +91,5 @@ export function tributos(codigo, referencia) {
   if (/^84(18|50|51)/.test(codigo)) {
     ipi.ressalva += " Verifique também os critérios de eficiência energética do capítulo 84.";
   }
-  return { ipi, ibs_cbs: ibsCbs(codigo, referencia) };
+  return { ipi, ibs_cbs: ibsCbs(codigo, referencia), is: seletivo(codigo, referencia) };
 }
