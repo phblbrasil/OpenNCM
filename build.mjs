@@ -1,6 +1,6 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { catalogo, edicao, tabelaIPI, tributos, catalogoSVRS, svrs, vigente } from "./tributos.mjs";
-import { catalogoIS, tabelaIS } from "./tributos.mjs";
+import { catalogoIS, tabelaIS, importacao, tabelaII, catalogoII } from "./tributos.mjs";
 
 const origem = "https://openncm.pedrobrasil.com.br";
 const tabela = JSON.parse(readFileSync("dados.json", "utf8"));
@@ -121,9 +121,36 @@ function painelReforma(tributo) {
 }
 
 const dataBR = dia => dia.split("-").reverse().join("/");
-const intervaloIS = r => dataBR(r.inicio) + (r.fim ? " a " + dataBR(r.fim) : " em diante");
+const intervaloVigencia = r => dataBR(r.inicio) + (r.fim ? " a " + dataBR(r.fim) : " em diante");
 const rotulosIS = { futura: "Vigência futura", vigente: "Na tabela vigente",
   encerrada: "Vigência encerrada", sem_linha: "Sem linha na NCMIS" };
+
+function painelII(ii) {
+  const taxa = valor => valor == null ? "Sem registro" : percentual.format(valor) + "%";
+  const linha = r => {
+    const anexo = tabelaII.anexos[r.anexo];
+    const cota = r.cota ? "Cota de " + percentual.format(Number(r.cota)) + " " + (r.unidade ?? "") : "";
+    return `<div class="classe"><div class="ipi-topo"><b>${escapar(anexo.titulo)}${r.ex ? " · Ex " + r.ex : ""}</b>
+      <strong>${taxa(r.aliquota_percentual)}</strong></div>
+      <p>${escapar(r.descricao || "Confira o alcance no ato de inclusão.")}</p>
+      <small>${intervaloVigencia(r)} · ${escapar(r.ato)}</small>
+      ${[cota, r.observacao, r.enquadramento].filter(Boolean).map(t => "<p>" + escapar(t) + "</p>").join("")}</div>`;
+  };
+  const grupo = (regras, titulo) => regras.length ? `<details ${regras.length <= 3 ? "open" : ""}>
+    <summary>${titulo} (${regras.length})</summary>${regras.map(linha).join("")}</details>` : "";
+  const br = ii.anexo_ii;
+  return `<section id="ii" class="painel ipi">
+    <div class="ipi-topo"><div class="etiqueta"><i></i>Gecex · ${dataBR(ii.atualizacao)}</div><a href="/ii">TEC e versões →</a></div>
+    <h2>Imposto de Importação</h2>
+    <div class="ipi-topo"><b>TEC · Anexo I${ii.categoria ? " · " + ii.categoria : ""}</b><strong>${taxa(ii.tec_percentual)}</strong></div>
+    ${br ? `<div class="ipi-topo"><b>Tarifa brasileira · Anexo II</b><strong>${taxa(br.aliquota_percentual)}</strong></div>
+    <small>${escapar([br.fundamento, br.atos].filter(Boolean).join(" · "))}</small>` : ""}
+    <p>${escapar(ii.ressalva)}</p>
+    ${ii.tabelas_aeronauticas.length ? "<p>Setor aeronáutico · Confira o Anexo III, tabela " + ii.tabelas_aeronauticas.join(" e ") + ".</p>" : ""}
+    ${grupo(ii.excecoes, "Exceções na referência de " + data)}
+    ${grupo(ii.excecoes_futuras, "Exceções futuras")}
+    <a href="/ii#anexos">Condições dos anexos e fonte oficial →</a></section>`;
+}
 
 function linhaIS(r) {
   const valor = r.pIS == null ? escapar(r.regra_aliquota) : percentual.format(r.pIS) + "%";
@@ -131,7 +158,7 @@ function linhaIS(r) {
     " · " + r.adRemIS.toLocaleString("pt-BR", {style:"currency", currency:"BRL"}) + " por " + escapar(r.uTrib);
   return `<div class="classe"><div class="ipi-topo"><b>${r.ex ? "Ex " + r.ex : "Linha básica"}</b>
     <strong>${valor}${unidade}</strong></div><p>${escapar(r.descricao)}</p>
-    <small>${r.inicio > referencia ? "Prevista para " : "Vigência de "}${intervaloIS(r)} · Fator na importação ${percentual.format(r.fator_importacao)}</small></div>`;
+    <small>${r.inicio > referencia ? "Prevista para " : "Vigência de "}${intervaloVigencia(r)} · Fator na importação ${percentual.format(r.fator_importacao)}</small></div>`;
 }
 
 function painelIS(is) {
@@ -159,7 +186,7 @@ function ficha(item, partes, impostos) {
     ["Ato legal", item.ato], ["Capítulo", cap + " · " + partes[0]], ["Tabela de referência", data]
   ];
   const corpo = modelos.registro.replaceAll("{{codigo}}", codigo)
-    .replace("<!-- tributos -->", () => painelIPI(impostos.ipi) + painelIS(impostos.is) + painelReforma(impostos.ibs_cbs))
+    .replace("<!-- tributos -->", () => painelIPI(impostos.ipi) + painelII(impostos.ii) + painelIS(impostos.is) + painelReforma(impostos.ibs_cbs))
     .replace("<!-- resumo -->", () => `<h1>NCM ${numero}</h1><h2 id="descricao">${escapar(titulo)}</h2>
       <p>Na tabela brasileira de ${data}, o código ${codigo} pertence ao capítulo ${cap} e está vigente desde ${escapar(item.inicio)}, conforme ${escapar(item.ato)}.</p>`)
     .replace("<!-- hierarquia -->", () => partes.map(p => `<li>${escapar(p)}</li>`).join(""))
@@ -214,6 +241,38 @@ for (const [cap, { nome, lista }] of capitulos) {
   }
 }
 
+const anexosII = Object.entries(tabelaII.anexos);
+const buscaII = itens.flatMap(({codigo, descricao_completa}) => {
+  if (!tabelaII.itens[codigo]) return [];
+  const ii = importacao(codigo, referencia);
+  const anexos = new Set(ii.excecoes.map(r => r.anexo));
+  if (ii.tabelas_aeronauticas.length) anexos.add("III");
+  if (ii.anexo_ii) anexos.add("II");
+  return [[codigo, descricao_completa, ii.tec_percentual, ii.anexo_ii?.aliquota_percentual, [...anexos]]];
+});
+writeFileSync("dist/tec.json", JSON.stringify(buscaII));
+pagina("/ii", "Imposto de Importação por NCM · TEC e exceções | OpenNCM",
+  "Pesquise a Tarifa Externa Comum, tarifas brasileiras, cotas e exceções do Imposto de Importação por NCM.",
+  `<article><div class="etiqueta"><i></i>Comércio exterior · MDIC · ${dataBR(tabelaII.atualizacao)}</div>
+  <h1>Imposto de Importação<em>.</em></h1>
+  <p>Compare a Tarifa Externa Comum (TEC) com a tarifa brasileira do Anexo II. Abra a ficha da NCM para conferir exceções, cotas e prazos.</p>
+  <section class="painel ipi"><div class="etiqueta">${buscaII.length.toLocaleString("pt-BR")} códigos · Referência de ${data}</div>
+  <h2>Consultar tarifas</h2>
+  <div class="filtro-rtc"><input id="buscar-ii" type="search" placeholder="NCM ou descrição" aria-label="Buscar NCM ou descrição">
+  <select id="anexo-ii" aria-label="Filtrar por anexo"><option value="">Todos os anexos</option>
+  ${anexosII.slice(1).map(([a,n]) => `<option value="${a}">${escapar(n.titulo)}</option>`).join("")}</select></div>
+  <p role="status" id="total-ii"></p><div id="produtos-ii"></div><button id="mais-ii" class="botao" hidden>Mostrar mais</button>
+  <div class="exemplos-api"><a href="/ncm/11090000#ii">Glúten de trigo</a><a href="/ncm/87034000#ii">Veículos híbridos</a></div></section>
+  <h2 id="anexos">Alcance e condições</h2>
+  <p>Consolidado da <a href="https://www.gov.br/mdic/pt-br/assuntos/camex/resolucoes/gecex/resolucoes-compiladas/resolucao-gecex-no-272-de-19-de-novembro-de-2021-compilada">Resolução Gecex 272/2021</a>. O filtro considera as datas de cada exceção. O Anexo III indica possíveis vínculos pelo prefixo da NCM.</p>
+  <p>Confira as condições da operação, acordos de origem, saldo das cotas e regimes específicos, inclusive Ex-tarifários de BK e BIT publicados separadamente. O portal não calcula o imposto devido.</p>
+  ${anexosII.map(([,n]) => `<details class="classe"><summary>${escapar(n.titulo)}</summary><p>${escapar(n.atualizacao)}</p>${n.condicoes ? "<p>" + escapar(n.condicoes) + "</p>" : ""}</details>`).join("")}
+  <h2>Histórico de edições</h2>
+  <p><a href="${escapar(tabelaII.fonte)}">Tarifas vigentes do MDIC ↗</a> · <a href="${escapar(tabelaII.arquivo)}">Planilha oficial ↓</a></p>
+  ${catalogoII.versoes.map(v => `<a class="item-ncm" href="/v1/tributos/ii/${v.versao}.json"><strong>${dataBR(v.atualizacao)}</strong> ${v.total_ncm} códigos · ${v.total_excecoes} exceções · ${v.versao.slice(0,8)} · JSON ↓</a>`).join("")}
+  <div class="exemplos-api"><a href="/v1/tributos/ii.json">Catálogo JSON</a><a href="/api?codigo=87034000">Testar na API</a></div></article>`,
+  "CollectionPage", [["Imposto de Importação", "/ii"]]);
+
 const codigosIS = itens.filter(i => tabelaIS.itens[i.codigo]);
 const classesIS = Object.entries(tabelaIS.classificacoes).sort(([a], [b]) => a.localeCompare(b)).map(([codigo, c]) => {
   const cst = tabelaIS.cst[c.cst];
@@ -224,7 +283,7 @@ const classesIS = Object.entries(tabelaIS.classificacoes).sort(([a], [b]) => a.l
     <span class="selo">${c.nfe ? "NF-e" : "Outros documentos"}</span><span>${escapar(c.nome)}</span></summary>
     <p>${escapar(cst.nome)} · ${escapar(c.descricao)}</p>
     <strong>NCM na tabela · ${escapar(c.ncm_aplicavel)}</strong>
-    <p>${intervaloIS(c)} · ${escapar(c.tipo_aliquota)}${c.pIS != null ? " · " + percentual.format(c.pIS) + "%" : ""}</p>
+    <p>${intervaloVigencia(c)} · ${escapar(c.tipo_aliquota)}${c.pIS != null ? " · " + percentual.format(c.pIS) + "%" : ""}</p>
     ${reducao ? `<p>Redução · ${escapar(reducao)}</p>` : ""}${aviso}
     <small>${escapar([c.lc_214 && "LC 214/2025, " + c.lc_214, c.lei_15588 && "Lei 15.588/2026, " + c.lei_15588, c.outras_normas].filter(Boolean).join(" · "))}</small></details>`;
 }).join("");

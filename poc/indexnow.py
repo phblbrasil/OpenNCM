@@ -105,6 +105,7 @@ if __name__ == "__main__":
     urls = sorted(set(mudancas(list(antes.values()), list(depois.values())))
                   | notificacoes_ipi(depois)
                   | notificacoes_fiscais("ibs-cbs", antiga["referencia"], atual["referencia"])
+                  | notificacoes_fiscais("ii", antiga["referencia"], atual["referencia"])
                   | notificacoes_fiscais("is", antiga["referencia"], atual["referencia"]))
     for inicio in range(0, len(urls), 10000):
         enviar(urls[inicio:inicio+10000])

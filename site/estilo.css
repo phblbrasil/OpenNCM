@@ -204,10 +204,13 @@ fieldset { padding:0; margin:0; border:0; min-width:0 }
 .lista-rtc .selo { margin-left:8px }
 #classes a { font-weight:700; text-decoration:underline }
 nav a { white-space:nowrap }
-@media(max-width:760px) { nav { gap:14px } .git { display:none } }
+@media(max-width:900px) { nav { gap:14px } .git { display:none } }
 @media(max-width:480px) { nav { gap:10px; font-size:12px } .marca { font-size:19px; gap:6px } .rota { font-size:13px } }
 @media(max-width:420px) { #consulta { display:none } .lista-rtc .selo { margin:5px 0 } }
-@media(max-width:360px) { nav { gap:8px } .marca i { display:none } }
+#produtos-ii .item-ncm { text-decoration:none; font-weight:500 }
+#produtos-ii .item-ncm strong { text-decoration:underline }
+#ii small { white-space:normal }
+#produtos-ii b { color:var(--muted) }
 .seletivo .classe { padding:14px 0 }
 .seletivo details { margin-top:15px }
 .seletivo summary { font-weight:750; cursor:pointer }
@@ -215,3 +218,9 @@ nav a { white-space:nowrap }
 #produtos-is { max-height:340px }
 #classes details:target { background:#fff5e9 }
 .seletivo small, #classes small { white-space:normal; overflow-wrap:anywhere }
+
+#anexo-ii { max-width:100%; min-width:0; flex:1; flex-basis:230px; position:static; opacity:1; padding:12px; border:1px solid var(--line); border-radius:8px; background:white; color:inherit }
+#produtos-ii b { display:block; margin-top:5px; font-size:14px }
+#ii,.classe { overflow-wrap:anywhere }
+#ii .ipi-topo { margin-bottom:10px }
+@media(max-width:390px) { nav { gap:7px } .marca i { display:none } }

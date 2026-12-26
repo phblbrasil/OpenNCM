@@ -47,6 +47,7 @@ jobs:
           python3 poc/producao.py tipi
           python3 poc/producao.py svrs
           python3 poc/producao.py is
+          python3 poc/producao.py ii
       - name: Notificar o IndexNow após confirmar produção
         run: |
           python3 poc/indexnow.py

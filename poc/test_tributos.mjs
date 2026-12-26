@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buscar } from "../api/buscar.mjs";
-import { tributos, catalogo, ibsCbs, svrs, seletivo } from "../tributos.mjs";
+import { tributos, catalogo, ibsCbs, svrs, seletivo, importacao } from "../tributos.mjs";
 
 test("o catálogo aponta para o arquivo correto e para a ficha publicada", async () => {
   const ler = nome => JSON.parse(readFileSync("dist/v1/" + nome + ".json", "utf8"));
@@ -107,4 +107,33 @@ test("IS no catálogo, busca e ficha", async () => {
   const busca = await buscar(new Request("https://openncm.pedrobrasil.com.br/v1/ncm?q=" + codigo));
   assert.deepEqual((await busca.json()).itens[0].tributos.is, detalhe.tributos.is);
   assert.equal(detalhe.tributos.is.versao, indice.ultima);
+});
+
+const tec = JSON.parse(readFileSync("tributos/ii/2d623dd405f0792d6522f0f12313c55a4478b67dfa2a7913c6ec7bdd7f819479.json"));
+
+test("II separa TEC, tarifa brasileira, Ex e vigências", () => {
+  const auto = importacao("87034000", "2026-12-31", tec);
+  assert.equal(auto.tec_percentual, 20);
+  assert.equal(auto.anexo_ii.aliquota_percentual, 35);
+  assert.deepEqual(auto.excecoes.map(r => [r.ex, r.aliquota_percentual]), [["012",14],["019",0]]);
+  assert.equal(auto.excecoes[1].unidade, "US$ (FOB)");
+  assert.equal(importacao("87034000", "2027-01-01", tec).excecoes.length, 0);
+  assert.equal(importacao("11090000", "2026-01-20", tec).excecoes_futuras.length, 1);
+  assert.equal(importacao("11090000", "2026-01-21", tec).excecoes[0].cota, "28000");
+});
+
+test("II distingue ausência, alíquota zero e ressalva do Anexo III", () => {
+  assert.equal(importacao("00000000", "2026-12-26", tec).tec_percentual, null);
+  assert.equal(importacao("01012100", "2026-12-26", tec).tec_percentual, 0);
+  assert.deepEqual(tec.itens["85171431"].tabelas_aeronauticas, [2]);
+});
+
+test("II no catálogo, ficha e busca", async () => {
+  const ler = nome => JSON.parse(readFileSync("dist/v1/" + nome + ".json"));
+  const indice = ler("tributos/ii");
+  const tabela = ler("tributos/ii/" + indice.ultima);
+  const ficha = ler("ncm/11090000");
+  const busca = await buscar(new Request("https://openncm.pedrobrasil.com.br/v1/ncm?q=11090000"));
+  assert.deepEqual(ficha.tributos.ii, importacao("11090000", ficha.referencia, tabela));
+  assert.deepEqual((await busca.json()).itens[0].tributos.ii, ficha.tributos.ii);
 });

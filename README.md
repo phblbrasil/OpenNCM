@@ -16,6 +16,8 @@ O objetivo é disponibilizar uma API pública de consulta, um portal em portugu�
 
 ### API pública
 
+O [Imposto de Importação](https://openncm.pedrobrasil.com.br/ii) reúne TEC, tarifas brasileiras e exceções por NCM em `tributos.ii`. Consulte [fontes, limites e versionamento](docs/ii.md).
+
 O [Imposto Seletivo](https://openncm.pedrobrasil.com.br/is) está disponível nas fichas e na busca paginada em `tributos.is`, com linhas de NCM e Ex da TIPI, percentuais, regras, valores específicos e classes de NF-e. Confira [as fontes, a vigência e o contrato](docs/is.md).
 
 Consulte [IBS e CBS](https://openncm.pedrobrasil.com.br/ibs-cbs) por CST, cClassTrib ou descrição. Nas fichas e na busca paginada, `tributos.ibs_cbs` reúne as condições e vedações explícitas dos anexos da SVRS para NF-e. Veja o [contrato e o histórico de versões](docs/ibs-cbs.md).

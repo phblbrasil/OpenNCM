@@ -33,6 +33,35 @@ function copiar(botao, valor) {
   };
 }
 
+async function tarifas() {
+  $('nav a[href="/ii"]').ariaCurrent = "page";
+  const resposta = await fetch("/tec.json");
+  if (!resposta.ok) throw Error("Não foi possível carregar a TEC.");
+  const itens = (await resposta.json()).map(([codigo, descricao, tec, br, anexos]) =>
+    ({ codigo, descricao, tec, br, anexos, busca: normalizar(descricao) }));
+  const busca = $("#buscar-ii"), filtro = $("#anexo-ii"), lista = $("#produtos-ii");
+  const mais = $("#mais-ii");
+  function mostrar(limite = 10) {
+    const grupo = filtro.value ? itens.filter(i => i.anexos.includes(filtro.value)) : itens;
+    const resultados = filtrar(grupo, busca.value, "");
+    $("#total-ii").textContent = formato.format(resultados.length) + (resultados.length === 1 ? " código" : " códigos");
+    lista.replaceChildren();
+    for (const {codigo, descricao, tec, br} of resultados.slice(0, limite)) {
+      const link = elemento("a", "", "item-ncm");
+      link.href = "/ncm/" + codigo + "#ii";
+      const linha = elemento("span", descricao.split(" › ").slice(-2).join(" › ").replace(/^(.{145}).{4,}$/u, "$1…"));
+      const tarifas = "TEC " + formato.format(tec) + "%" + (br == null ? "" : " · Anexo II " + formato.format(br) + "%");
+      linha.append(elemento("b", tarifas));
+      link.append(elemento("strong", formatar(codigo)), linha);
+      lista.append(link);
+    }
+    mais.hidden = resultados.length <= limite;
+    mais.onclick = () => mostrar(limite + 20);
+  }
+  busca.oninput = filtro.onchange = () => mostrar();
+  mostrar();
+}
+
 async function consulta() {
   $("#home").hidden = false;
   $("#consulta").ariaCurrent = "page";
@@ -166,7 +195,7 @@ function documentacao() {
     } else if (rota === "codigo") {
       url.pathname += "/" + codigo;
       $("#instrucao").textContent = "Informe os oito dígitos, com ou sem pontos.";
-    } else if (["ipi", "ibs-cbs", "is"].includes(rota)) {
+    } else if (["ipi", "ibs-cbs", "is", "ii"].includes(rota)) {
       url.pathname = "/v1/tributos/" + rota + ".json";
       $("#instrucao").textContent = "Lista as edições publicadas, da mais recente para a mais antiga.";
     } else {
@@ -266,6 +295,7 @@ function classificacoes() {
 try {
   if (caminho === "/api") documentacao();
   else if (caminho === "/ibs-cbs" || caminho === "/is") classificacoes();
+  else if (caminho === "/ii") await tarifas();
   else if (caminho === "/tipi") $('nav a[href="/tipi"]').ariaCurrent = "page";
   else if (location.hash === "#api") location.replace("/api");
   else if (caminho.startsWith("/ncm/")) await detalhe(caminho.slice(5));

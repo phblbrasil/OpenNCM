@@ -10,6 +10,8 @@ from tipi import exigir, gravar, identificador
 def diferencas(antes, depois):
     diff = {}
     for campo in ("cst", "classificacoes", "itens"):
+        if campo not in depois:
+            continue
         a, b = antes.get(campo, {}), depois[campo]
         diff[campo] = {k: [a.get(k), b.get(k)] for k in sorted(a.keys() | b.keys())
                        if a.get(k) != b.get(k)}
@@ -19,13 +21,15 @@ def diferencas(antes, depois):
     return diff
 
 
-def revisar(dados, aprovacao, indice_path, pasta, saida):
+def revisar(dados, aprovacao, indice_path, pasta, saida, totais=None):
     versao = identificador(dados)
     indice = json.loads(indice_path.read_bytes()) if indice_path.exists() else {"versoes": []}
     ncms = {x["codigo"] for x in json.loads(Path("dados.json").read_bytes())["itens"]}
     ausentes = sorted(dados["itens"].keys() - ncms)
-    print(versao, len(dados["cst"]), "CST,", len(dados["classificacoes"]), "classes,",
-          sum(map(len, dados["itens"].values())), "vínculos NCM")
+    if totais is None:
+        totais = dict(total_cst=len(dados["cst"]), total_classes=len(dados["classificacoes"]),
+                      total_vinculos_ncm=sum(map(len, dados["itens"].values())))
+    print(versao, totais)
     print(len(ausentes), "códigos sem correspondência no Classif", ausentes[:15])
     arquivo = pasta / (versao + ".json")
     dados = {**dados, "versao": versao}
@@ -48,7 +52,6 @@ def revisar(dados, aprovacao, indice_path, pasta, saida):
     indice["versoes"].insert(0, {
         "versao": versao, "fonte": dados["fonte"],
         "publicada_em": datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat(),
-        "total_cst": len(dados["cst"]), "total_classes": len(dados["classificacoes"]),
-        "total_vinculos_ncm": sum(map(len, dados["itens"].values())),
+        **totais,
     })
     gravar(indice_path, indice)

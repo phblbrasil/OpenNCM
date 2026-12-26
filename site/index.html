@@ -15,6 +15,7 @@
     <a id="consulta" href="/">Consulta</a>
     <a href="/tipi">TIPI</a>
     <a href="/ibs-cbs">IBS e CBS</a>
+    <a href="/ii" title="Imposto de Importação">II</a>
     <a href="/is" title="Imposto Seletivo">IS</a>
     <a id="docs" href="/api"><img alt="" src="/icons/code-xml.svg">API<span> Docs</span></a>
     <a class="git" href="https://github.com/phblbrasil/OpenNCM">GitHub<img alt="" src="/icons/arrow-up-right.svg"></a>
@@ -80,6 +81,7 @@
           <button class="rota" data-rota="tabela"><b>GET</b> /v1/ncm.json</button>
           <button class="rota" data-rota="ipi"><b>GET</b> /v1/tributos/ipi.json</button>
           <button class="rota" data-rota="ibs-cbs"><b>GET</b> /v1/tributos/ibs-cbs.json</button>
+          <button class="rota" data-rota="ii"><b>GET</b> /v1/tributos/ii.json</button>
           <button class="rota" data-rota="is"><b>GET</b> /v1/tributos/is.json</button>
           <form id="requisicao">
             <fieldset id="individual">
@@ -116,6 +118,10 @@
         <a href="/api?chapter=09&page=2&limit=5">Capítulo 09 · página 2</a>
         <a href="/api?search=cafe+torrado&chapter=09&page=1&limit=1">Combinar filtros</a>
       </div>
+      <h2>Imposto de Importação</h2>
+      <p>Consulte <code>tributos.ii</code> na ficha ou na busca. <code>tec_percentual</code> é a TEC do Anexo I. <code>anexo_ii</code> informa a tarifa brasileira listada e seu fundamento. Os valores são pontos percentuais. Um campo nulo indica ausência de dado.</p>
+      <p>Confira <code>excecoes</code> na data de referência e <code>excecoes_futuras</code>. Cada linha traz o anexo, Ex, prazo, cota e ato. Verifique também <code>tabelas_aeronauticas</code>. Consulte todas as regras e notas em <code>/v1/tributos/ii/{versao}.json</code>.</p>
+      <div class="exemplos-api"><a href="/api?codigo=11090000">Cota de importação</a><a href="/api?codigo=87034000">Automóveis</a><a href="/ii">Consultar TEC</a></div>
       <h2>Imposto Seletivo</h2>
       <p>Na busca e na consulta individual, <code>tributos.is</code> separa as linhas vigentes em <code>linhas</code> das previstas em <code>linhas_futuras</code>. Confira <code>referencia</code> e o Ex da TIPI. O percentual <code>pIS</code> pode ser nulo quando há regra de cálculo. Confira também <code>adRemIS</code>, <code>uTrib</code> e o fator de importação.</p>
       <p>As classes candidatas para NF-e ficam em <code>classificacoes_nfe</code>. Antes do início da tabela, <code>previa_nfe</code> traz as opções na próxima data. O catálogo aponta para <code>/v1/tributos/is/{versao}.json</code>, com NCMIS, CSTIS e cClassTribIS.</p>

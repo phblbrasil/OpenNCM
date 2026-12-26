@@ -79,6 +79,26 @@ export function seletivo(codigo, referencia, base = tabelaIS) {
   };
 }
 
+export const catalogoII = json("ii");
+export const tabelaII = json("ii/" + catalogoII.ultima);
+if (tabelaII.versao !== catalogoII.ultima || tabelaII.versao !== catalogoII.versoes[0].versao) {
+  throw Error("Versão da TEC divergente");
+}
+
+export function importacao(codigo, referencia, base = tabelaII) {
+  const item = base.itens[codigo];
+  const regras = item?.excecoes ?? [];
+  return {
+    versao: base.versao, fonte: base.fonte, atualizacao: base.atualizacao, referencia,
+    situacao: item ? "na_tec" : "sem_correspondencia",
+    tec_percentual: item?.tec_percentual ?? null, categoria: item?.categoria ?? null,
+    anexo_ii: item?.anexo_ii ?? null, tabelas_aeronauticas: item?.tabelas_aeronauticas ?? [],
+    excecoes: regras.filter(r => vigente(r, referencia)),
+    excecoes_futuras: regras.filter(r => r.inicio > referencia),
+    ressalva: "Confira a descrição do Ex, a origem, os acordos, o regime e o saldo de cota. A tarifa final depende da operação."
+  };
+}
+
 export function tributos(codigo, referencia) {
   if (!referencia) throw Error("Informe a data da tabela Classif");
   const linha = tabelaIPI.itens[codigo];
@@ -91,5 +111,5 @@ export function tributos(codigo, referencia) {
   if (/^84(18|50|51)/.test(codigo)) {
     ipi.ressalva += " Verifique também os critérios de eficiência energética do capítulo 84.";
   }
-  return { ipi, ibs_cbs: ibsCbs(codigo, referencia), is: seletivo(codigo, referencia) };
+  return { ipi, ii: importacao(codigo, referencia), ibs_cbs: ibsCbs(codigo, referencia), is: seletivo(codigo, referencia) };
 }

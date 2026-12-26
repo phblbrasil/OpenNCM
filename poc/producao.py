@@ -47,12 +47,12 @@ if __name__ == "__main__":
         validar_mudancas(json.loads(base), atual)
     elif sys.argv[1] == "verificar":
         verificar_publicacao(atual)
-    elif sys.argv[1] in ("tipi", "svrs", "is"):
-        prefixo = "tributos/" + {"tipi": "ipi", "svrs": "ibs-cbs", "is": "is"}[sys.argv[1]]
+    elif sys.argv[1] in ("tipi", "svrs", "is", "ii"):
+        prefixo = "tributos/" + {"tipi": "ipi", "svrs": "ibs-cbs", "is": "is", "ii": "ii"}[sys.argv[1]]
         indice = json.loads(Path(prefixo + ".json").read_bytes())
         base_url = "https://openncm.pedrobrasil.com.br/v1/"
         verificar_publicacao(indice, base_url + prefixo + ".json")
         arquivo = prefixo + "/" + indice["ultima"] + ".json"
         verificar_publicacao(json.loads(Path(arquivo).read_bytes()), base_url + arquivo)
     else:
-        raise SystemExit("Use validar, verificar, tipi, svrs ou is")
+        raise SystemExit("Use validar, verificar, tipi, svrs, is ou ii")
