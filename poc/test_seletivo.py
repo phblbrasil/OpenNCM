@@ -1,12 +1,32 @@
 import json
 import unittest
 from datetime import datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import seletivo as isel
 from edicoes import identificador
 
 
 class TestIS(unittest.TestCase):
+    def test_publicacao_exige_revisao(self):
+        versao = json.loads(isel.INDICE.read_bytes())["ultima"]
+        dados = json.loads((isel.PASTA / (versao + ".json")).read_bytes())
+        dados.pop("versao")
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            destinos = base / "is.json", base / "is", base / "proposta"
+            with self.assertRaises(SystemExit):
+                isel.revisar(dados, "", *destinos)
+            with self.assertRaises(ValueError):
+                isel.revisar(dados, "incorreta", *destinos)
+            self.assertFalse(destinos[0].exists())
+            isel.revisar(dados, versao, *destinos)
+            isel.revisar(dados, "", *destinos)
+            indice = json.loads(destinos[0].read_bytes())
+            self.assertEqual(indice["ultima"], versao)
+            self.assertEqual(len(indice["versoes"]), 1)
+
     def test_historico(self):
         indice = json.loads(isel.INDICE.read_bytes())
         self.assertEqual(indice["ultima"], indice["versoes"][0]["versao"])
