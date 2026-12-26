@@ -40,7 +40,7 @@ export function buscar(request) {
     referencia, total: resultados.length, pagina: Number(pagina), limite: Number(limite),
     paginas: Math.ceil(resultados.length / Number(limite)),
     itens: resultados.slice(inicio, inicio + Number(limite)).map(r => ({
-      ...r.item, tributos: tributos(r.codigo)
+      ...r.item, tributos: tributos(r.codigo, referencia)
     }))
   }, { headers: { "Cache-Control": "public, max-age=60, s-maxage=600" } });
 }

@@ -166,8 +166,8 @@ function documentacao() {
     } else if (rota === "codigo") {
       url.pathname += "/" + codigo;
       $("#instrucao").textContent = "Informe os oito dígitos, com ou sem pontos.";
-    } else if (rota === "ipi") {
-      url.pathname = "/v1/tributos/ipi.json";
+    } else if (rota === "ipi" || rota === "ibs-cbs") {
+      url.pathname = "/v1/tributos/" + rota + ".json";
       $("#instrucao").textContent = "Lista as edições publicadas, da mais recente para a mais antiga.";
     } else {
       url.pathname += ".json";
@@ -222,8 +222,29 @@ function documentacao() {
   atualizar();
 }
 
+function classificacoes() {
+  $('nav a[href="/ibs-cbs"]').ariaCurrent = "page";
+  const campo = $("#pesquisar-classe");
+  const nfe = $("#somente-nfe");
+  const linhas = Array.from(document.querySelectorAll("#classes details"), el => ({
+    el, texto: normalizar(el.textContent)
+  }));
+  function filtrarClasses() {
+    const palavras = normalizar(campo.value).split(" ");
+    let total = 0;
+    for (const { el, texto } of linhas) {
+      el.hidden = (nfe.checked && el.dataset.nfe !== "true") || !palavras.every(p => texto.includes(p));
+      if (!el.hidden) total++;
+    }
+    $("#total-classes").textContent = total === 1 ? "1 classificação" : total + " classificações";
+  }
+  campo.oninput = nfe.onchange = filtrarClasses;
+  filtrarClasses();
+}
+
 try {
   if (caminho === "/api") documentacao();
+  else if (caminho === "/ibs-cbs") classificacoes();
   else if (caminho === "/tipi") $('nav a[href="/tipi"]').ariaCurrent = "page";
   else if (location.hash === "#api") location.replace("/api");
   else if (caminho.startsWith("/ncm/")) await detalhe(caminho.slice(5));

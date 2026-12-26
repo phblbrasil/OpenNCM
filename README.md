@@ -16,6 +16,8 @@ O objetivo é disponibilizar uma API pública de consulta, um portal em portugu�
 
 ### API pública
 
+Consulte [IBS e CBS](https://openncm.pedrobrasil.com.br/ibs-cbs) por CST, cClassTrib ou descrição. Nas fichas e na busca paginada, `tributos.ibs_cbs` reúne as condições e vedações explícitas dos anexos da SVRS para NF-e. Veja o [contrato e o histórico de versões](docs/ibs-cbs.md).
+
 A [TIPI](https://openncm.pedrobrasil.com.br/tipi) inclui a linha básica do IPI e as exceções por descrição. A consulta por código e a busca paginada retornam `tributos.ipi`. Veja [versões, limites de uso e revisão diária](docs/tipi.md).
 
 Use [a documentação interativa](https://openncm.pedrobrasil.com.br/api?search=cafe+torrado&chapter=09&page=2&limit=1) para experimentar a busca gratuita. A rota `GET /v1/ncm` aceita `search` (descrição ou prefixo numérico), `chapter` (dois dígitos), `page` (a partir de 1) e `limit` (1 a 100, padrão 20). Cada página inclui a data de referência, o total e os itens em ordem de código. Confira se a referência continua igual ao percorrer várias páginas.

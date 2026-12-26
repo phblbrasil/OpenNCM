@@ -64,6 +64,20 @@ def notificacoes_ipi(codigos):
     return mudancas_ipi(anterior, nova, codigos)
 
 
+def notificacoes_svrs(antes, depois):
+    arquivo = "tributos/ibs-cbs.json"
+    ref = "origin/indexnow-confirmado"
+    atual = json.loads(Path(arquivo).read_bytes())["ultima"]
+    anterior = None
+    if subprocess.check_output(["git", "ls-tree", ref, "--", arquivo]):
+        anterior = json.loads(subprocess.check_output(["git", "show", ref + ":" + arquivo]))["ultima"]
+    if anterior == atual and antes == depois:
+        return set()
+    # Reutiliza a seleção da API para detectar inclusive início e fim de vigência.
+    rotas = subprocess.check_output(["node", "poc/urls_svrs.mjs", anterior or "", antes, depois])
+    return {ORIGEM + rota for rota in json.loads(rotas)}
+
+
 def enviar(urls):
     if not urls:
         print("Sem mudanças nas NCMs. Nenhuma notificação.")
@@ -85,12 +99,15 @@ def enviar(urls):
 
 if __name__ == "__main__":
     base = subprocess.check_output(["git", "show", "origin/indexnow-confirmado:dados.json"])
-    antes = indexar(json.loads(base))
-    depois = indexar(json.loads(Path("dados.json").read_bytes()))
-    urls = sorted(set(mudancas(list(antes.values()), list(depois.values()))) | notificacoes_ipi(depois))
+    antiga = json.loads(base)
+    atual = json.loads(Path("dados.json").read_bytes())
+    antes, depois = indexar(antiga), indexar(atual)
+    urls = sorted(set(mudancas(list(antes.values()), list(depois.values())))
+                  | notificacoes_ipi(depois)
+                  | notificacoes_svrs(antiga["referencia"], atual["referencia"]))
     for inicio in range(0, len(urls), 10000):
         enviar(urls[inicio:inicio+10000])
     if urls:
         (Path(os.environ["RUNNER_TEMP"]) / "indexnow-aceito").touch()
     else:
-        print("Sem alterações nas fichas ou na TIPI.")
+        print("Sem alterações nas fichas ou tabelas tributárias.")

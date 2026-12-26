@@ -188,3 +188,22 @@ fieldset { padding:0; margin:0; border:0; min-width:0 }
   .ipi li span { grid-area:2/1/3/3 }
   .tipi-busca button { justify-content:center; width:100% }
 }
+.classe { border-top:1px solid var(--line); padding:18px 0; font-size:15px }
+.classe summary { cursor:pointer; font-weight:700 }
+.classe p { margin:6px 0 12px }
+.classe details { margin:12px 0 }
+.classe h3 { margin:12px 0 0 }
+.selo { display:inline-block; font-size:12px; background:#e0f2e9; color:#14573b; padding:4px 10px; border-radius:6px; font-weight:750 }
+.selo.vedado { background:#fce6dc; color:#92360c }
+.vinculo { border-left:3px solid var(--line); padding-left:14px; margin-top:12px }
+.filtro-rtc { display:flex; gap:18px; align-items:center; margin:20px 0 12px; flex-wrap:wrap }
+.filtro-rtc input[type=search] { flex:1; min-width:min(260px,100%) }
+.filtro-rtc input[type=checkbox] { width:auto; accent-color:#ab5000 }
+.lista-rtc { max-height:62vh; overflow:auto; margin-top:12px; padding:0 8px 0 2px }
+.lista-rtc summary span:last-child { display:block; font-weight:500; margin-top:6px }
+.lista-rtc .selo { margin-left:8px }
+#classes a { font-weight:700; text-decoration:underline }
+nav a { white-space:nowrap }
+@media(max-width:760px) { nav { gap:14px } .git { display:none } }
+@media(max-width:480px) { nav { gap:10px; font-size:12px } .marca { font-size:19px; gap:6px } .rota { font-size:13px } }
+@media(max-width:380px) { #consulta { display:none } .lista-rtc .selo { margin:5px 0 } }

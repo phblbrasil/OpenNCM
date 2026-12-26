@@ -14,6 +14,7 @@
     <a class="marca" href="/"><i aria-hidden="true"></i>OpenNCM</a>
     <a id="consulta" href="/">Consulta</a>
     <a href="/tipi">TIPI</a>
+    <a href="/ibs-cbs">IBS e CBS</a>
     <a id="docs" href="/api"><img alt="" src="/icons/code-xml.svg">API<span> Docs</span></a>
     <a class="git" href="https://github.com/phblbrasil/OpenNCM">GitHub<img alt="" src="/icons/arrow-up-right.svg"></a>
   </nav></header>
@@ -77,6 +78,7 @@
           <button class="rota" data-rota="busca"><b>GET</b> /v1/ncm</button>
           <button class="rota" data-rota="tabela"><b>GET</b> /v1/ncm.json</button>
           <button class="rota" data-rota="ipi"><b>GET</b> /v1/tributos/ipi.json</button>
+          <button class="rota" data-rota="ibs-cbs"><b>GET</b> /v1/tributos/ibs-cbs.json</button>
           <form id="requisicao">
             <fieldset id="individual">
               <label for="codigo">Código NCM</label>
@@ -112,6 +114,11 @@
         <a href="/api?chapter=09&page=2&limit=5">Capítulo 09 · página 2</a>
         <a href="/api?search=cafe+torrado&chapter=09&page=1&limit=1">Combinar filtros</a>
       </div>
+      <h2>IBS, CBS e classificação tributária</h2>
+      <p>A ficha e a busca paginada retornam <code>tributos.ibs_cbs</code>. Em <code>classificacoes</code>, cada grupo reúne CST, cClassTrib, permissão, fundamento legal e vínculos da NF-e na data do Classif. Leia todas as condições, exceções e observações.</p>
+      <p>Os campos <code>reducao_ibs_percentual</code> e <code>reducao_cbs_percentual</code> indicam reduções da classe, não alíquotas finais. Grupos vedados omitem os percentuais. Uma lista vazia não determina isenção ou tributação integral.</p>
+      <p>Consulte o catálogo para obter <code>ultima</code> e <code>versoes</code>. Cada edição em <code>/v1/tributos/ibs-cbs/{versao}.json</code> contém os mapas <code>cst</code>, <code>classificacoes</code> e <code>itens</code> por NCM, inclusive registros fora do recorte de NF-e.</p>
+      <div class="exemplos-api"><a href="/api?codigo=10062010">Permissões e vedação</a><a href="/api?codigo=19053100">Sem vínculo explícito</a><a href="/ibs-cbs">Pesquisar CST e cClassTrib</a></div>
       <h2>IPI e versões da TIPI</h2>
       <p>As consultas por código e a busca paginada incluem <code>tributos.ipi</code>. O campo <code>aliquota_percentual</code> usa pontos percentuais. O valor 2.6 representa 2,6%. Zero é uma alíquota. Com valor nulo, leia <code>situacao</code> para distinguir <code>nao_tributado</code> de <code>sem_correspondencia</code>.</p>
       <p>Cada item de <code>excecoes</code> mantém o identificador Ex, a descrição e o tratamento específico. A data do Classif é independente da edição da TIPI. Consulte as notas antes de aplicar a linha básica.</p>

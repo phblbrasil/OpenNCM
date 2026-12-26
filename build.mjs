@@ -1,5 +1,5 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
-import { catalogo, edicao, tabelaIPI, tributos } from "./tributos.mjs";
+import { catalogo, edicao, tabelaIPI, tributos, catalogoSVRS, svrs, vigente } from "./tributos.mjs";
 
 const origem = "https://openncm.pedrobrasil.com.br";
 const tabela = JSON.parse(readFileSync("dados.json", "utf8"));
@@ -84,6 +84,41 @@ function painelIPI(ipi) {
   </section>`;
 }
 
+function linkLegal(url) {
+  const artigo = url.split("#art")[1];
+  return `<a href="${escapar(url)}">LC 214/2025 · art. ${escapar(artigo)} ↗</a>`;
+}
+
+function reducoes(c) {
+  return `Redução de alíquota · IBS ${percentual.format(c.reducao_ibs_percentual)}% · CBS ${percentual.format(c.reducao_cbs_percentual)}%`;
+}
+
+function detalheVinculo(v) {
+  const campos = [["Descrição", v.descricao], ["Condição", v.condicao], ["Exceção", v.excecao], ["Observação", v.observacao]];
+  return `<div class="vinculo"><small>Registro SVRS ${v.id} · Desde ${v.inicio.split("-").reverse().join("/")}${v.fim ? " até " + v.fim.split("-").reverse().join("/") : ""}</small>
+    ${campos.filter(([, valor]) => valor).map(([rotulo, valor]) =>
+      `<p><b>${rotulo}</b> · ${escapar(valor)}</p>`).join("")}</div>`;
+}
+
+function painelReforma(tributo) {
+  const grupos = tributo.classificacoes.map(c => {
+    const vedado = c.permissao === "VEDADO";
+    return `<section class="classe">
+      <div class="ipi-topo"><b>CST ${c.cst} · cClassTrib ${c.cClassTrib}</b>
+      <span class="selo ${vedado ? "vedado" : ""}">${vedado ? "Vedado neste vínculo" : "Permitido sob condições"}</span></div>
+      <h3>${escapar(c.nome)}</h3><p>${escapar(c.nome_cst)}</p>
+      ${vedado ? "" : `<strong>${reducoes(c)}</strong>`}
+      <details ${tributo.classificacoes.length === 1 ? "open" : ""}><summary>Condições e exceções (${c.vinculos.length})</summary>
+      ${c.vinculos.map(detalheVinculo).join("")}</details>${linkLegal(c.legislacao)}
+    </section>`;
+  });
+  return `<section class="painel ipi reforma">
+    <div class="ipi-topo"><div class="etiqueta"><i></i>SVRS · NF-e · ${data}</div><a href="/ibs-cbs">Tabela e versões →</a></div>
+    <h2>IBS e CBS</h2>
+    ${grupos.length ? "" : "<strong>Sem vínculo explícito nos anexos consultados.</strong>"}
+    <p>${escapar(tributo.ressalva)} <a href="${escapar(tributo.fonte)}">Fonte oficial ↗</a></p>${grupos.join("")}</section>`;
+}
+
 function ficha(item, partes, impostos) {
   const codigo = item.codigo;
   const numero = formatar(codigo);
@@ -95,7 +130,7 @@ function ficha(item, partes, impostos) {
     ["Ato legal", item.ato], ["Capítulo", cap + " · " + partes[0]], ["Tabela de referência", data]
   ];
   const corpo = modelos.registro.replaceAll("{{codigo}}", codigo)
-    .replace("<!-- tributos -->", () => painelIPI(impostos.ipi))
+    .replace("<!-- tributos -->", () => painelIPI(impostos.ipi) + painelReforma(impostos.ibs_cbs))
     .replace("<!-- resumo -->", () => `<h1>NCM ${numero}</h1><h2 id="descricao">${escapar(titulo)}</h2>
       <p>Na tabela brasileira de ${data}, o código ${codigo} pertence ao capítulo ${cap} e está vigente desde ${escapar(item.inicio)}, conforme ${escapar(item.ato)}.</p>`)
     .replace("<!-- hierarquia -->", () => partes.map(p => `<li>${escapar(p)}</li>`).join(""))
@@ -118,7 +153,7 @@ for (const item of itens) {
   const partes = item.descricao_completa.split(" › ");
   if (!capitulos.has(cap)) capitulos.set(cap, { nome: partes[0], lista: [] });
   capitulos.get(cap).lista.push(item);
-  const impostos = tributos(item.codigo);
+  const impostos = tributos(item.codigo, referencia);
   ficha(item, partes, impostos);
   writeFileSync("dist/v1/ncm/" + item.codigo + ".json", JSON.stringify({ referencia, ...item, tributos: impostos }));
   indice.push([item.codigo, item.descricao_completa]);
@@ -149,6 +184,34 @@ for (const [cap, { nome, lista }] of capitulos) {
       `${rotulo}${sufixo} da NCM brasileira. ${lista.length} códigos de ${nome}`, corpo, "CollectionPage", trilha);
   }
 }
+
+const classesSVRS = Object.entries(svrs.classificacoes).sort(([a],[b]) => a.localeCompare(b));
+const tabelaClasses = classesSVRS.map(([codigo, c]) => {
+  const cst = svrs.cst[c.cst];
+  const ativa = vigente(c, referencia) && vigente(cst, referencia);
+  const contexto = !ativa ? "Fora da vigência" : c.nfe ? "NF-e" : "Outros documentos";
+  return `<details class="classe" data-nfe="${ativa && c.nfe}">
+    <summary><b>CST ${c.cst} · cClassTrib ${codigo}</b><span class="selo">${contexto}</span><span>${escapar(c.nome)}</span></summary>
+    <p>${escapar(cst.nome)} · ${escapar(c.descricao)}</p><strong>${reducoes(c)}</strong>
+    <p>Início na tabela ${c.inicio.split("-").reverse().join("/")}${c.fim ? " · Fim " + c.fim.split("-").reverse().join("/") : ""}</p>
+    ${linkLegal(c.legislacao)}</details>`;
+}).join("");
+const versoesSVRS = catalogoSVRS.versoes.map(v => `<a class="item-ncm" href="/v1/tributos/ibs-cbs/${v.versao}.json">
+  <strong>${v.publicada_em.split("-").reverse().join("/")}</strong>${v.total_cst} CST · ${v.total_classes} cClassTrib · ${v.versao.slice(0, 8)} · JSON ↓</a>`).join("");
+pagina("/ibs-cbs", "IBS e CBS por NCM · Tabela CST e cClassTrib | OpenNCM",
+  "Pesquise os códigos CST e cClassTrib da SVRS, os percentuais de redução de IBS e CBS e os vínculos por NCM para NF-e.",
+  `<article><div class="etiqueta"><i></i>Reforma tributária · SVRS</div><h1>IBS e CBS<em>.</em></h1>
+   <p>Consulte o Código de Situação Tributária (CST) e o Código de Classificação Tributária (cClassTrib). Para conferir as condições e vedações de uma mercadoria, abra a ficha da NCM.</p>
+   <form class="tipi-busca" action="/" role="search"><input type="search" name="q" required maxlength="100" placeholder="Código NCM ou produto" aria-label="Buscar NCM"><button class="primario">Buscar NCM</button></form>
+   <div class="exemplos-api"><a href="/ncm/09012100">Café · redução</a><a href="/ncm/10062010">Arroz · múltiplas condições</a><a href="/ncm/19053100">Biscoitos · sem vínculo</a></div>
+   <section class="painel ipi" id="classes"><div class="etiqueta">${Object.keys(svrs.cst).length} CST · ${classesSVRS.length} cClassTrib</div>
+   <h2>Classificações tributárias</h2><p>Referência de vigência em ${data}. A redução informada para uma classe não é a alíquota final da operação.</p>
+   <div class="filtro-rtc"><input id="pesquisar-classe" type="search" placeholder="CST, cClassTrib ou descrição" aria-label="Filtrar classificações">
+   <label><input type="checkbox" id="somente-nfe"> Apenas NF-e vigentes</label></div><p role="status" id="total-classes"></p>
+   <div class="lista-rtc">${tabelaClasses}</div></section>
+   <h2>Histórico de edições</h2><p>As datas indicam a publicação no OpenNCM. A versão registra os códigos e os vínculos NCM disponíveis na <a href="${svrs.fonte}">tabela pública da SVRS ↗</a>.</p>
+   ${versoesSVRS}<div class="exemplos-api"><a href="/v1/tributos/ibs-cbs.json">Catálogo JSON</a><a href="/api?codigo=10062010">Testar na API</a></div></article>`,
+   "CollectionPage", [["IBS e CBS", "/ibs-cbs"]]);
 
 const linhasIPI = Object.values(tabelaIPI.itens);
 const quantidade = n => n.toLocaleString("pt-BR");

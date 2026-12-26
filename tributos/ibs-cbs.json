@@ -1,0 +1,13 @@
+{
+ "versoes": [
+  {
+   "versao": "d002a2761787324a1403be32390984efa346ed4b5c105d5c5c0a7ad3f6643a9b",
+   "fonte": "https://dfe-portal.svrs.rs.gov.br/Cff/ClassificacaoTributaria",
+   "publicada_em": "2026-12-26",
+   "total_cst": 18,
+   "total_classes": 173,
+   "total_vinculos_ncm": 4174
+  }
+ ],
+ "ultima": "d002a2761787324a1403be32390984efa346ed4b5c105d5c5c0a7ad3f6643a9b"
+}
