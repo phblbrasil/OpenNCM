@@ -434,6 +434,17 @@ function classificacoes() {
   }
 }
 
+// A CSP impede submissões nativas. A pesquisa sempre abre a página local de consulta.
+for (const form of document.querySelectorAll(".tipi-busca")) {
+  form.addEventListener("submit", evento => {
+    evento.preventDefault();
+    const campo = form.elements.namedItem("q");
+    const q = campo.value.trim();
+    if (q) location.assign("/?" + new URLSearchParams({q}));
+    else campo.focus();
+  });
+}
+
 try {
   if (caminho === "/comparar") {
     const { iniciarComparacao } = await import("./comparar.js");
