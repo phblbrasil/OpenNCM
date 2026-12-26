@@ -86,3 +86,11 @@ Duas coletas reais às 17h42 e 17h43 UTC, a segunda pelo Agendador, produziram d
 Os quatro testes cobrem reordenação, mudança de cabeçalho, inclusão, retirada, descrição, ato, vigência, resposta 503, truncamento, duplicação, mudança de contrato e variação excessiva. As alterações foram simuladas. A execução real cobriu um único dia.
 
 Limites experimentais para revisão manual incluem 96 capítulos, pelo menos 10 mil subitens, referência do dia e até 5% de alterações. A checagem de hierarquia cobre a existência do capítulo. Uma omissão menor pode passar por esses limites. Alertas externos, reconciliação de dias perdidos e validação de toda a árvore ficam para a avaliação seguinte.
+
+## IndexNow em produção
+
+O workflow compara os itens com a última versão confirmada na branch `indexnow-confirmado`, inicialmente a tabela já publicada em ef63e05. A branch é um marcador de dados, não deve receber PRs nem ser mesclada. Em outro repositório, inicialize-a na versão de referência antes de habilitar a rotina e troque o domínio e a chave pública.
+
+Após validar a produção, a rotina envia inclusões, alterações e retiradas ao [IndexNow](https://www.bing.com/indexnow/getstarted), incluindo listagens afetadas. Data de coleta e hash isolados não geram avisos. O arquivo de chave é público por definição. Só são enviados URLs canônicos, domínio e informações da chave. Nenhum XML de cliente deve entrar nesse fluxo.
+
+HTTP 200 ou 202 registra recebimento, sem garantia de indexação. Em falha, confira os logs e execute novamente o workflow em main. O marcador fica na versão anterior para a próxima comparação. Uma falha entre o aceite e o avanço do marcador pode repetir um aviso. Acima de 10 mil URLs acumuladas, revisar e dividir em lotes antes de prosseguir. Rode `python poc/test_indexnow.py` para testar sem rede.

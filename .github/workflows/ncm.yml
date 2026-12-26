@@ -20,10 +20,13 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
       - name: Coletar e validar a tabela de Brasília
         run: |
           python3 poc/atualizar.py
           python3 poc/teste.py
+          python3 poc/test_indexnow.py
           python3 poc/exportar.py
           python3 poc/producao.py validar
           node build.mjs
@@ -38,3 +41,9 @@ jobs:
           fi
       - name: Conferir a tabela servida pela Vercel
         run: python3 poc/producao.py verificar
+      - name: Notificar o IndexNow após confirmar produção
+        run: |
+          python3 poc/indexnow.py
+          if [ -f "$RUNNER_TEMP/indexnow-aceito" ]; then
+            git push origin HEAD:refs/heads/indexnow-confirmado
+          fi
