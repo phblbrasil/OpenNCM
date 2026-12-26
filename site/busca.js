@@ -446,7 +446,45 @@ for (const form of document.querySelectorAll(".tipi-busca")) {
 }
 
 try {
-  if (caminho === "/comparar") {
+  // Em telas pequenas, o cartão de edição fica entre a consulta e a lista.
+  const buscaGuia = $(".topo-tipi #buscar-ii, .topo-tipi #buscar-ex, .topo-tipi #buscar-is");
+  if (buscaGuia) {
+    const total = document.getElementById(buscaGuia.id.replace("buscar-", "total-"));
+    const atalho = elemento("a", "", "ir-resultados");
+    atalho.href = "#" + total.id;
+    const atualizarAtalho = () => {
+      const filtro = $("#anexo-ii, #tipo-ex");
+      atalho.hidden = !buscaGuia.value.trim() && !filtro?.value;
+      atalho.textContent = total.textContent + " · Ver resultados ↓";
+    };
+    atualizarAtalho();
+    new MutationObserver(atualizarAtalho).observe(total, {childList:true});
+    buscaGuia.closest("section").querySelector(".exemplos-api").before(atalho);
+    buscaGuia.addEventListener("keydown", evento => {
+      if (evento.key === "Enter" && !evento.isComposing && !atalho.hidden) {
+        buscaGuia.blur();
+        total.scrollIntoView({block:"start"});
+      }
+    });
+  }
+  if (caminho === "/capitulos") {
+    const campo = $("#localizar-capitulo");
+    const links = Array.from(document.querySelectorAll(".grade-codigos a"), el => ({
+      el, texto: normalizar(el.textContent), codigo: el.pathname.slice(-2)
+    }));
+    campo.oninput = () => {
+      const q = normalizar(campo.value);
+      const termos = q.split(" ");
+      let total = 0;
+      for (const { el, texto, codigo } of links) {
+        el.hidden = /^\d+$/.test(q) ? !codigo.startsWith(q) && codigo !== q.padStart(2, "0") :
+          !termos.every(t => texto.includes(t));
+        if (!el.hidden) total++;
+      }
+      $("#total-capitulos").textContent = total + (total === 1 ? " capítulo" : " capítulos");
+    };
+    campo.oninput();
+  } else if (caminho === "/comparar") {
     const { iniciarComparacao } = await import("./comparar.js");
     await iniciarComparacao(parametros, copiar);
   } else if (caminho === "/api") documentacao();

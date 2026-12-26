@@ -31,7 +31,7 @@ jobs:
           python3 poc/exportar.py
           python3 poc/producao.py validar
           node build.mjs
-          node --test poc/test_tributos.mjs poc/test_busca.mjs poc/test_ficha.mjs
+          node --test poc/test_tributos.mjs poc/test_busca.mjs poc/test_ficha.mjs poc/test_layout.mjs
       - name: Publicar somente os dados validados
         run: |
           if ! git diff --quiet -- dados.json; then

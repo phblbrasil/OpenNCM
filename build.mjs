@@ -269,6 +269,39 @@ for (const item of itens) {
   indice.push([item.codigo, item.descricao_completa]);
 }
 
+const quantidade = n => n.toLocaleString("pt-BR");
+function quadro(titulo, totais, acoes, rotulo = "Última edição publicada") {
+  return `<section class="painel edicao-tipi">
+    <div class="etiqueta">${escapar(rotulo)}</div>
+    <h2>${escapar(titulo)}</h2>
+    <div class="totais-tipi">${totais.map(([n, legenda]) =>
+      `<span><b>${quantidade(n)}</b> ${escapar(legenda)}</span>`).join("")}</div>
+    <div class="links-quadro">${acoes}</div>
+  </section>`;
+}
+
+function topo(grupo, titulo, conteudo, lateral) {
+  return `<div class="topo-tipi"><section>
+    <div class="etiqueta"><i></i>${escapar(grupo)}</div>
+    <h1>${escapar(titulo)}<em>.</em></h1>${conteudo}
+  </section>${lateral}</div>`;
+}
+
+function historico(tipo, catalogo, exemplo, descricao) {
+  const caminho = "/v1/tributos/" + tipo;
+  return `<section class="historico-tipi">
+    <div class="ipi-topo"><h2>Histórico de edições</h2><div class="linha">
+      <a class="botao" href="${caminho}.json">Catálogo JSON</a>
+      <a class="botao" href="/api?${exemplo}">Testar na API <img alt="" src="/icons/code-xml.svg"></a>
+    </div></div>
+    <p>As datas indicam a publicação no OpenNCM.${tipo === "ipi" ? " Cada arquivo reúne os dados da edição por código NCM de oito dígitos." : ""}</p>
+    ${catalogo.versoes.map(v => `<a class="versao-tipi" href="${caminho}/${v.versao}.json">
+      <time datetime="${v.publicada_em}">${dataBR(v.publicada_em)}</time>
+      <span>${escapar(descricao(v))}</span><code>${v.versao.slice(0,8)}</code>
+      <b>Baixar JSON <img alt="" src="/icons/download.svg"></b></a>`).join("")}
+  </section>`;
+}
+
 let diretorio = "";
 let opcoes = "";
 for (const [cap, { nome, lista }] of capitulos) {
@@ -282,11 +315,14 @@ for (const [cap, { nome, lista }] of capitulos) {
     const sufixo = n === 1 ? "" : " · Página " + n;
     const trilha = [["Capítulos", "/capitulos"], [rotulo, rota]];
     if (n > 1) trilha.push(["Página " + n, endereco(n)]);
-    const corpo = `<article><h1>${rotulo}<em>.</em></h1><h2>${escapar(nome)}</h2>
-      <p>${lista.length} códigos na tabela de ${data}. Página ${n} de ${total}.</p>
-      <a class="voltar" href="/?cap=${cap}">Pesquisar neste capítulo →</a>
+    const corpo = `<article class="guia capitulo-guia">
+      ${topo("Nomenclatura Comum do Mercosul", rotulo, `<p>${escapar(nome)}</p>
+        <div class="exemplos-api"><a href="/?cap=${cap}">Pesquisar neste capítulo →</a><a href="/capitulos">Todos os capítulos</a></div>`,
+        quadro("Referência de " + data, [[lista.length,"códigos"],[n,"página de " + total]],
+          `<a href="/fontes">Fontes e versões →</a>`, "Classif · Receita Federal"))}
+      <div class="grade-codigos">
       ${links(lista.slice((n - 1) * 100, n * 100))}
-      <div class="paginacao">
+      </div><div class="paginacao">
         ${n > 1 ? `<a class="botao" href="${endereco(n-1)}">← Anterior</a>` : ""}
         ${n < total ? `<a class="botao" href="${endereco(n+1)}">Próxima →</a>` : ""}
       </div></article>`;
@@ -311,20 +347,21 @@ const gruposEx = itens.filter(i => tabelaEx.itens[i.codigo]).map(i => {
 }).filter(Boolean);
 pagina("/ex-tarifarios", "Ex-tarifários de BK e BIT por NCM | OpenNCM",
   "Consulte Ex-tarifários de bens de capital, informática e telecomunicações por NCM, descrição, ato e vigência.",
-  `<article><div class="etiqueta"><i></i>Imposto de Importação · MDIC</div>
-  <h1>Ex-tarifários<em>.</em></h1>
+  `<article class="guia">
+  ${topo("Imposto de Importação · MDIC", "Ex-tarifários", `
   <p>Consulte bens de capital (BK) e bens de informática e telecomunicações (BIT). Escolha a NCM para pesquisar o número do Ex ou uma característica técnica.</p>
-  <section class="painel ipi"><div class="etiqueta">Arquivo de ${dataBR(tabelaEx.arquivo_modificado_em)} · Referência de ${data}</div>
-  <h2>Encontrar uma NCM</h2>
   <div class="filtro-rtc"><input type="search" id="buscar-ex" aria-label="Buscar NCM" placeholder="Código ou descrição da NCM">
     <select id="tipo-ex" aria-label="Tipo de bem"><option value="">BK e BIT</option><option>BK</option><option>BIT</option></select></div>
+  <div class="exemplos-api"><a href="/ncm/73081000#ex-tarifarios">Exemplo de BK</a><a href="/ncm/74101112#ex-tarifarios">Exemplo de BIT</a><a href="/ii">Consultar TEC →</a></div>`,
+  quadro("Arquivo de " + dataBR(tabelaEx.arquivo_modificado_em), [[catalogoEx.versoes[0].total_bk,"registros BK"],[catalogoEx.versoes[0].total_bit,"registros BIT"]],
+    `<a href="${escapar(tabelaEx.fonte)}">Painel da SDIC ↗</a><a href="#reducao">Condições ↓</a>`))}
+  <section class="painel ipi"><div class="ipi-topo"><h2>Produtos por NCM</h2><span class="etiqueta">Referência de ${data}</span></div>
   <p role="status" id="total-ex">${gruposEx.length} códigos</p><div class="lista-ex" id="grupos-ex">${gruposEx.join("")}</div></section>
-  <h2>Como conferir a redução</h2>
+  <h2 id="reducao">Como conferir a redução</h2><div class="notas-guia">
   <p>As <a href="${tabelaEx.legislacao}">Resoluções Gecex 780 e 781 de 2025</a> preveem II de 0% para bens que atendam às condições. Verifique a descrição integral, a data da operação e os atos posteriores. O painel pode ter defasagem em relação ao Diário Oficial.</p>
   <p>A lista usa a aba de vigentes da base completa do <a href="${tabelaEx.fonte}">painel da SDIC ↗</a>. A data do arquivo vem dos metadados da planilha. <a href="/ii">Consultar a TEC e os demais anexos →</a></p>
-  <h2>Histórico de edições</h2>
-  ${catalogoEx.versoes.map(v => `<a class="item-ncm" href="/v1/tributos/ex-tarifarios/${v.versao}.json"><strong>${dataBR(v.publicada_em)}</strong> ${v.total_bk} BK · ${v.total_bit} BIT · ${v.versao.slice(0,8)} · JSON ↓</a>`).join("")}
-  <div class="exemplos-api"><a href="/v1/tributos/ex-tarifarios.json">Catálogo JSON</a><a href="/api?ex=73081000">Exemplo na API</a></div></article>`,
+  </div>
+  ${historico("ex-tarifarios", catalogoEx, "ex=73081000", v => quantidade(v.total_bk) + " BK · " + quantidade(v.total_bit) + " BIT")}</article>`,
   "CollectionPage", [["Imposto de Importação", "/ii"], ["Ex-tarifários", "/ex-tarifarios"]]);
 
 const anexosII = Object.entries(tabelaII.anexos);
@@ -339,25 +376,25 @@ const buscaII = itens.flatMap(({codigo, descricao_completa}) => {
 writeFileSync("dist/tec.json", JSON.stringify(buscaII));
 pagina("/ii", "Imposto de Importação por NCM · TEC e exceções | OpenNCM",
   "Pesquise a Tarifa Externa Comum, tarifas brasileiras, cotas e exceções do Imposto de Importação por NCM.",
-  `<article><div class="etiqueta"><i></i>Comércio exterior · MDIC · ${dataBR(tabelaII.atualizacao)}</div>
-  <h1>Imposto de Importação<em>.</em></h1>
+  `<article class="guia">
+  ${topo("Comércio exterior · MDIC", "Imposto de Importação", `
   <p>Compare a Tarifa Externa Comum (TEC) com a tarifa brasileira do Anexo II. Abra a ficha da NCM para conferir exceções, cotas e prazos.</p>
-  <section class="painel ipi"><div class="etiqueta">${buscaII.length.toLocaleString("pt-BR")} códigos · Referência de ${data}</div>
-  <h2>Consultar tarifas</h2>
-  <p><a href="/ex-tarifarios">Pesquisar Ex-tarifários de BK e BIT →</a></p>
   <div class="filtro-rtc"><input id="buscar-ii" type="search" placeholder="NCM ou descrição" aria-label="Buscar NCM ou descrição">
   <select id="anexo-ii" aria-label="Filtrar por anexo"><option value="">Todos os anexos</option>
   ${anexosII.slice(1).map(([a,n]) => `<option value="${a}">${escapar(n.titulo)}</option>`).join("")}</select></div>
+  <div class="exemplos-api"><a href="/ncm/11090000#ii">Glúten de trigo</a><a href="/ncm/87034000#ii">Veículos híbridos</a><a href="/ex-tarifarios">Ex-tarifários de BK e BIT →</a></div>`,
+  quadro("TEC de " + dataBR(tabelaII.atualizacao), [[catalogoII.versoes[0].total_ncm,"códigos"],[catalogoII.versoes[0].total_excecoes,"exceções"]],
+    `<a href="${escapar(tabelaII.fonte)}">Tarifas do MDIC ↗</a><a href="${escapar(tabelaII.arquivo)}">Planilha oficial ↓</a>`))}
+  <section class="painel ipi"><div class="ipi-topo"><h2>Tarifas por NCM</h2><a href="#anexos">Anexos e condições ↓</a></div>
+  <div class="etiqueta">Referência de ${data}</div>
   <p role="status" id="total-ii"></p><div id="produtos-ii"></div><button id="mais-ii" class="botao" hidden>Mostrar mais</button>
-  <div class="exemplos-api"><a href="/ncm/11090000#ii">Glúten de trigo</a><a href="/ncm/87034000#ii">Veículos híbridos</a></div></section>
-  <h2 id="anexos">Alcance e condições</h2>
+  </section>
+  <h2 id="anexos">Alcance e condições</h2><div class="notas-guia">
   <p>Consolidado da <a href="https://www.gov.br/mdic/pt-br/assuntos/camex/resolucoes/gecex/resolucoes-compiladas/resolucao-gecex-no-272-de-19-de-novembro-de-2021-compilada">Resolução Gecex 272/2021</a>. O filtro considera as datas de cada exceção. O Anexo III indica possíveis vínculos pelo prefixo da NCM.</p>
   <p>Confira as condições da operação, acordos de origem, saldo das cotas e regimes específicos, inclusive <a href="/ex-tarifarios">Ex-tarifários de BK e BIT</a>. O portal não calcula o imposto devido.</p>
-  ${anexosII.map(([,n]) => `<details class="classe"><summary>${escapar(n.titulo)}</summary><p>${escapar(n.atualizacao)}</p>${n.condicoes ? "<p>" + escapar(n.condicoes) + "</p>" : ""}</details>`).join("")}
-  <h2>Histórico de edições</h2>
-  <p><a href="${escapar(tabelaII.fonte)}">Tarifas vigentes do MDIC ↗</a> · <a href="${escapar(tabelaII.arquivo)}">Planilha oficial ↓</a></p>
-  ${catalogoII.versoes.map(v => `<a class="item-ncm" href="/v1/tributos/ii/${v.versao}.json"><strong>${dataBR(v.atualizacao)}</strong> ${v.total_ncm} códigos · ${v.total_excecoes} exceções · ${v.versao.slice(0,8)} · JSON ↓</a>`).join("")}
-  <div class="exemplos-api"><a href="/v1/tributos/ii.json">Catálogo JSON</a><a href="/api?codigo=87034000">Testar na API</a></div></article>`,
+  </div><div class="anexos-guia">${anexosII.map(([,n]) => `<details class="classe"><summary>${escapar(n.titulo)}</summary><p>${escapar(n.atualizacao)}</p>${n.condicoes ? "<p>" + escapar(n.condicoes) + "</p>" : ""}</details>`).join("")}
+  </div>
+  ${historico("ii", catalogoII, "codigo=87034000", v => "TEC de " + dataBR(v.atualizacao) + " · " + quantidade(v.total_ncm) + " códigos · " + quantidade(v.total_excecoes) + " exceções")}</article>`,
   "CollectionPage", [["Imposto de Importação", "/ii"]]);
 
 const codigosIS = itens.filter(i => tabelaIS.itens[i.codigo]);
@@ -374,19 +411,18 @@ const classesIS = Object.entries(tabelaIS.classificacoes).sort(([a], [b]) => a.l
     ${reducao ? `<p>Redução · ${escapar(reducao)}</p>` : ""}${aviso}
     <small>${escapar([c.lc_214 && "LC 214/2025, " + c.lc_214, c.lei_15588 && "Lei 15.588/2026, " + c.lei_15588, c.outras_normas].filter(Boolean).join(" · "))}</small></details>`;
 }).join("");
-const edicoesIS = catalogoIS.versoes.map(v => `<a class="item-ncm" href="/v1/tributos/is/${v.versao}.json">
-  <strong>${dataBR(v.publicada_em)}</strong>${v.total_vinculos_ncm} linhas · ${v.total_classes} classes · ${v.versao.slice(0, 8)} · JSON ↓</a>`).join("");
 const fontesIS = tabelaIS.fontes;
 pagina("/is", "Imposto Seletivo por NCM · CSTIS e cClassTribIS | OpenNCM",
   "Consulte as alíquotas e regras da NCMIS, as exceções da TIPI e as classificações do Imposto Seletivo.",
-  `<article><div class="etiqueta"><i></i>Reforma tributária · Portal Nacional da NF-e</div>
-  <h1>Imposto Seletivo<em>.</em></h1>
+  `<article class="guia">
+  ${topo("Reforma tributária · Portal Nacional da NF-e", "Imposto Seletivo", `
   <p>Consulte as linhas por NCM e Ex da TIPI. O capítulo IV da <a href="${fontesIS.lei15588.url}">Lei 15.588/2026</a> produz efeitos a partir de <strong>02/02/2027</strong>. Confira também o art. 409 e o Anexo XVII da <a href="${fontesIS.lc214.url}">LC 214/2025</a>.</p>
-  <p>O tratamento depende da operação. Verifique, por exemplo, a embalagem de bebidas alcoólicas e produtos fumígenos, a exclusão de caminhões e os requisitos técnicos de veículos. O portal não calcula o imposto devido.</p>
-  <div class="exemplos-api"><a href="/ncm/22021000">Bebidas</a><a href="/ncm/87032100">Veículos</a><a href="/ncm/24022000">Cigarros</a><a href="/ncm/27011100">Minerais</a></div>
-  <section class="painel ipi"><div class="etiqueta">NCMIS · publicada em ${dataBR(fontesIS.ncm.publicacao)}</div>
-  <h2>Produtos na tabela do IS</h2>
   <input id="buscar-is" type="search" placeholder="Código ou descrição do produto" aria-label="Buscar produto na NCMIS">
+  <div class="exemplos-api"><a href="/ncm/22021000">Bebidas</a><a href="/ncm/87032100">Veículos</a><a href="/ncm/24022000">Cigarros</a><a href="/ncm/27011100">Minerais</a></div>
+  `, quadro("NCMIS de " + dataBR(fontesIS.ncm.publicacao), [[codigosIS.length,"códigos"],[catalogoIS.versoes[0].total_vinculos_ncm,"linhas com NCM"]],
+    `<a href="${escapar(tabelaIS.fonte)}">Portal da NF-e ↗</a><a href="#classes">Classificações ↓</a>`))}
+  <section class="painel ipi"><div class="ipi-topo"><h2>Produtos na tabela do IS</h2><span class="etiqueta">Referência de ${data}</span></div>
+  <p>O tratamento depende da operação. Confira embalagens de bebidas alcoólicas e produtos fumígenos, exclusões de caminhões e requisitos técnicos dos veículos. O portal não calcula o imposto devido.</p>
   <p role="status" id="total-is">${codigosIS.length} códigos</p>
   <div class="lista-rtc" id="produtos-is">${links(codigosIS)}</div></section>
   <section class="painel ipi" id="classes"><div class="etiqueta">${Object.keys(tabelaIS.cst).length} CSTIS · ${Object.keys(tabelaIS.classificacoes).length} cClassTribIS</div>
@@ -395,8 +431,7 @@ pagina("/is", "Imposto Seletivo por NCM · CSTIS e cClassTribIS | OpenNCM",
   <div class="filtro-rtc"><input id="pesquisar-classe" type="search" placeholder="CSTIS, cClassTribIS ou descrição" aria-label="Filtrar classificações">
   <label><input type="checkbox" id="somente-nfe"> Apenas classes de NF-e</label></div>
   <p id="total-classes" role="status"></p><div class="lista-rtc">${classesIS}</div></section>
-  <h2>Histórico de edições</h2><p>Datas de publicação no OpenNCM. Consulte as tabelas originais no <a href="${tabelaIS.fonte}">Portal da NF-e ↗</a>.</p>
-  ${edicoesIS}<div class="exemplos-api"><a href="/v1/tributos/is.json">Catálogo JSON</a><a href="/api?codigo=22021000">Testar na API</a></div></article>`,
+  ${historico("is", catalogoIS, "codigo=22021000", v => v.total_vinculos_ncm + " linhas · " + v.total_classes + " classes")}</article>`,
   "CollectionPage", [["Imposto Seletivo", "/is"]]);
 
 
@@ -411,61 +446,41 @@ const tabelaClasses = classesSVRS.map(([codigo, c]) => {
     <p>Início na tabela ${c.inicio.split("-").reverse().join("/")}${c.fim ? " · Fim " + c.fim.split("-").reverse().join("/") : ""}</p>
     ${linkLegal(c.legislacao)}</details>`;
 }).join("");
-const versoesSVRS = catalogoSVRS.versoes.map(v => `<a class="item-ncm" href="/v1/tributos/ibs-cbs/${v.versao}.json">
-  <strong>${v.publicada_em.split("-").reverse().join("/")}</strong>${v.total_cst} CST · ${v.total_classes} cClassTrib · ${v.versao.slice(0, 8)} · JSON ↓</a>`).join("");
 pagina("/ibs-cbs", "IBS e CBS por NCM · Tabela CST e cClassTrib | OpenNCM",
   "Pesquise os códigos CST e cClassTrib da SVRS, os percentuais de redução de IBS e CBS e os vínculos por NCM para NF-e.",
-  `<article><div class="etiqueta"><i></i>Reforma tributária · SVRS</div><h1>IBS e CBS<em>.</em></h1>
+  `<article class="guia">
+  ${topo("Reforma tributária · SVRS", "IBS e CBS", `
    <p>Consulte o Código de Situação Tributária (CST) e o Código de Classificação Tributária (cClassTrib). Para conferir as condições e vedações de uma mercadoria, abra a ficha da NCM.</p>
    <form class="tipi-busca" action="/" role="search"><input type="search" name="q" required maxlength="100" placeholder="Código NCM ou produto" aria-label="Buscar NCM"><button class="primario">Buscar NCM</button></form>
    <div class="exemplos-api"><a href="/ncm/09012100">Café · redução</a><a href="/ncm/10062010">Arroz · múltiplas condições</a><a href="/ncm/19053100">Biscoitos · sem vínculo</a></div>
-   <section class="painel ipi" id="classes"><div class="etiqueta">${Object.keys(svrs.cst).length} CST · ${classesSVRS.length} cClassTrib</div>
+  `, quadro("SVRS · " + dataBR(catalogoSVRS.versoes[0].publicada_em), [[Object.keys(svrs.cst).length,"CST"],[classesSVRS.length,"cClassTrib"]],
+    `<a href="${escapar(svrs.fonte)}">Tabela da SVRS ↗</a><a href="#classes">Classificações ↓</a>`, "Publicação no OpenNCM"))}
+   <section class="painel ipi" id="classes"><div class="etiqueta">${quantidade(catalogoSVRS.versoes[0].total_vinculos_ncm)} vínculos com NCM</div>
    <h2>Classificações tributárias</h2><p>Referência de vigência em ${data}. A redução informada para uma classe não é a alíquota final da operação.</p>
    <div class="filtro-rtc"><input id="pesquisar-classe" type="search" placeholder="CST, cClassTrib ou descrição" aria-label="Filtrar classificações">
    <label><input type="checkbox" id="somente-nfe"> Apenas NF-e vigentes</label></div><p role="status" id="total-classes"></p>
    <div class="lista-rtc">${tabelaClasses}</div></section>
-   <h2>Histórico de edições</h2><p>As datas indicam a publicação no OpenNCM. A versão registra os códigos e os vínculos NCM disponíveis na <a href="${svrs.fonte}">tabela pública da SVRS ↗</a>.</p>
-   ${versoesSVRS}<div class="exemplos-api"><a href="/v1/tributos/ibs-cbs.json">Catálogo JSON</a><a href="/api?codigo=10062010">Testar na API</a></div></article>`,
+   ${historico("ibs-cbs", catalogoSVRS, "codigo=10062010", v => v.total_cst + " CST · " + v.total_classes + " cClassTrib")}</article>`,
    "CollectionPage", [["IBS e CBS", "/ibs-cbs"]]);
 
 const linhasIPI = Object.values(tabelaIPI.itens);
-const quantidade = n => n.toLocaleString("pt-BR");
-const edicoes = catalogo.versoes.map(v => `<a class="versao-tipi" href="/v1/tributos/ipi/${v.versao}.json">
-  <time datetime="${v.publicada_em}">${dataBR(v.publicada_em)}</time>
-  <span>${escapar(v.edicao)}</span><code>${v.versao.slice(0,8)}</code>
-  <b>Baixar JSON <img alt="" src="/icons/download.svg"></b></a>`).join("");
+
 pagina("/tipi", "Tabela do IPI por NCM e exceções da TIPI | OpenNCM",
   "Consulte a linha básica do IPI, as exceções por produto e as edições da TIPI publicadas pelo OpenNCM.",
-  `<article id="tipi">
-    <div class="topo-tipi">
-      <section>
-        <div class="etiqueta"><i></i>Tributos federais</div>
-        <h1>IPI por NCM<em>.</em></h1>
+  `<article class="guia" id="tipi">
+    ${topo("Tributos federais", "IPI por NCM", `
         <p>Consulte na TIPI a alíquota básica do Imposto sobre Produtos Industrializados e as exceções aplicáveis ao produto.</p>
         <form class="tipi-busca" action="/" role="search"><input type="search" name="q" required maxlength="100" placeholder="Código ou descrição do produto" aria-label="Buscar NCM"><button class="primario">Buscar NCM</button></form>
         <div class="exemplos-api"><a href="/ncm/22011000#ipi">Água mineral · Ex</a><a href="/ncm/09012100#ipi">Café · 0%</a><a href="/ncm/10062010#ipi">Arroz · NT</a></div>
-      </section>
-      <section class="painel edicao-tipi">
-        <div class="etiqueta">Última edição publicada</div>
-        <h2>${escapar(edicao.edicao)}</h2>
-        <div class="totais-tipi"><span><b>${quantidade(linhasIPI.length)}</b> códigos</span><span><b>${quantidade(linhasIPI.reduce((n, i) => n + i.excecoes.length, 0))}</b> exceções</span></div>
-        <a href="${escapar(edicao.fonte)}">Receita Federal ↗</a>
-      </section>
-    </div>
+      `, quadro(edicao.edicao, [[linhasIPI.length, "códigos"], [linhasIPI.reduce((n, i) => n + i.excecoes.length, 0), "exceções"]],
+        `<a href="${escapar(edicao.fonte)}">Receita Federal ↗</a>`))}
     <div class="legenda-tipi">
       <div><b>0%</b><span>Alíquota zero</span></div>
       <div><b>NT</b><span>Produto não tributado</span></div>
       <div><b>Ex</b><span>Exceção conforme a descrição do produto</span></div>
     </div>
     <p>Confira a vigência no ato oficial, as notas complementares e as condições da operação. A consulta não calcula o imposto devido.</p>
-    <section class="historico-tipi">
-      <div class="ipi-topo"><h2>Histórico de edições</h2><div class="linha">
-        <a class="botao" href="/v1/tributos/ipi.json">Catálogo JSON</a>
-        <a class="botao" href="/api?codigo=22011000">Testar na API <img alt="" src="/icons/code-xml.svg"></a>
-      </div></div>
-      <p>As datas indicam a publicação no OpenNCM. Cada arquivo reúne os dados da edição por código NCM de oito dígitos.</p>
-      ${edicoes}
-    </section>
+    ${historico("ipi", catalogo, "codigo=22011000", v => v.edicao)}
   </article>`,
   "CollectionPage", [["TIPI", "/tipi"]]);
 const publicacoes = [
@@ -477,25 +492,31 @@ const publicacoes = [
 ];
 pagina("/fontes", "Fontes oficiais e versões das tabelas fiscais | OpenNCM",
   "Confira a data de referência da NCM, as fontes dos tributos e as edições publicadas no OpenNCM.",
-  `<article><div class="etiqueta"><i></i>Dados abertos</div>
-    <h1>Fontes e versões<em>.</em></h1>
-    <p>A data de publicação indica quando incorporamos uma edição. Confira a vigência de cada regra no ato oficial. As rotinas diárias preservam a última versão publicada durante a revisão de alterações fiscais.</p>
-    <section class="painel ipi"><div class="etiqueta">${itens.length.toLocaleString("pt-BR")} códigos · Referência de ${data}</div>
-    <h2>NCM · Receita Federal</h2>
-    <p>Os nomes comerciais e as sugestões de grafia auxiliam a busca. As descrições e a hierarquia vêm do Classif. Confira o material, a função e as características técnicas do produto antes de selecionar um código.</p>
-    <div class="exemplos-api"><a href="${escapar(tabela.fonte)}">Classif ↗</a><a href="/v1/ncm.json">Tabela JSON</a><a href="https://github.com/phblbrasil/OpenNCM/blob/main/site/sinonimos.mjs">Dicionário comercial ↗</a></div></section>
-    ${publicacoes.map(([titulo,rota,arquivo,v,nota]) => `<section class="classe">
-      <h2><a href="/${rota}">${titulo}</a></h2><p>${escapar(nota)} · Publicada no OpenNCM em ${dataBR(v.publicada_em)}</p>
-      <div class="exemplos-api"><a href="${escapar(v.fonte)}">Fonte oficial ↗</a><a href="/v1/tributos/${arquivo}.json">Versões</a><a href="/v1/tributos/${arquivo}/${v.versao}.json">Edição ${v.versao.slice(0,8)} ↓</a></div></section>`).join("")}
-    <h2>Encontrou uma divergência?</h2><p>Informe o termo pesquisado, a NCM e o link da fonte. O relato é público. Evite dados de clientes ou documentos fiscais.</p>
-    <div class="exemplos-api"><a href="https://github.com/phblbrasil/OpenNCM/issues/new">Reportar no GitHub ↗</a><a href="https://github.com/phblbrasil/OpenNCM/actions">Ver execuções diárias ↗</a></div>
+  `<article class="guia fontes">
+    ${topo("Dados abertos", "Fontes e versões", `<p>A data de publicação indica quando incorporamos uma edição. Confira a vigência no ato oficial. As rotinas diárias preservam a última edição publicada durante a revisão de alterações fiscais.</p>
+      <div class="exemplos-api"><a href="https://github.com/phblbrasil/OpenNCM/actions">Ver execuções diárias ↗</a><a href="#relatar">Reportar divergência ↓</a></div>`,
+      quadro("Referência de " + data, [[itens.length,"códigos"],[capitulos.size,"capítulos"]],
+        `<a href="${escapar(tabela.fonte)}">Classif ↗</a><a href="/v1/ncm.json">Tabela JSON ↓</a>`, "NCM · Receita Federal"))}
+    <div class="grade-fontes">
+      <section class="painel"><h2>NCM · Busca comercial</h2><p>Os nomes comerciais e as sugestões de grafia auxiliam a busca. A descrição oficial e a hierarquia vêm do Classif.</p>
+      <div class="exemplos-api"><a href="/">Consultar NCM</a><a href="https://github.com/phblbrasil/OpenNCM/blob/main/site/sinonimos.mjs">Dicionário comercial ↗</a></div></section>
+      ${publicacoes.map(([titulo,rota,arquivo,v,nota]) => `<section class="painel">
+        <h2><a href="/${rota}">${titulo}</a></h2><p>${escapar(nota)} · Publicada no OpenNCM em ${dataBR(v.publicada_em)}</p>
+        <div class="exemplos-api"><a href="${escapar(v.fonte)}">Fonte oficial ↗</a><a href="/v1/tributos/${arquivo}.json">Versões</a><a href="/v1/tributos/${arquivo}/${v.versao}.json">Edição ${v.versao.slice(0,8)} ↓</a></div></section>`).join("")}
+    </div>
+    <section class="ipi-topo" id="relatar"><div><h2>Encontrou uma divergência?</h2><p>Informe o termo, a NCM e o link da fonte. O relato é público. Evite dados de clientes e documentos fiscais.</p></div>
+    <a class="botao" href="https://github.com/phblbrasil/OpenNCM/issues/new">Reportar no GitHub ↗</a></section>
   </article>`, "CollectionPage", [["Fontes e versões", "/fontes"]]);
 
 pagina("/capitulos", "Capítulos da NCM brasileira | OpenNCM", "Navegue por capítulo e consulte a descrição e o ato legal de cada NCM.",
-  `<article><h1>Capítulos da NCM<em>.</em></h1>${diretorio}</article>`, "CollectionPage", [["Capítulos", "/capitulos"]]);
+  `<article class="guia">
+    ${topo("Classificação de mercadorias", "Capítulos da NCM", `<p>Escolha um capítulo para ver os produtos e seus códigos de oito dígitos.</p>
+      <input id="localizar-capitulo" type="search" placeholder="Número ou descrição do capítulo" aria-label="Filtrar capítulos">`,
+      quadro("Referência de " + data, [[capitulos.size,"capítulos"],[itens.length,"códigos"]], '<a href="/">Buscar produto →</a><a href="/fontes">Fontes e versões →</a>', "Classif · Receita Federal"))}
+    <p role="status" id="total-capitulos"></p><div class="grade-codigos">${diretorio}</div></article>`, "CollectionPage", [["Capítulos", "/capitulos"]]);
 pagina("/", "Consulta de NCM por código ou descrição | OpenNCM",
   "Pesquise a tabela NCM brasileira por nome comercial, código, descrição e capítulo. Consulte a hierarquia, vigência e ato legal com dados do Classif da Receita Federal.",
-  modelos.inicio.replace("<!-- amostra -->", () => links(itens.slice(0, 10)))
+  modelos.inicio.replace("<!-- dados-inicio -->", () => quadro("Tabela de " + data, [[itens.length,"códigos"],[capitulos.size,"capítulos"]], '<a href="/capitulos">Ver capítulos →</a><a href="/fontes">Fontes e versões →</a>', "Classif · Receita Federal")).replace("<!-- amostra -->", () => links(itens.slice(0, 10)))
     .replace("Carregando…", itens.length.toLocaleString("pt-BR") + " códigos"), "WebSite");
 pagina("/comparar", "Comparar NCMs lado a lado | OpenNCM",
   "Compare dois códigos NCM, descrições oficiais, vigências, tributos e exceções por produto.", modelos.comparacao,

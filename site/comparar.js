@@ -175,10 +175,11 @@ export async function iniciarComparacao(params, copiar) {
       return null;
     }
   }));
+  document.querySelector("#pares").hidden = itens.every(Boolean);
   const escolhas = document.querySelector("#escolhas");
   for (const i of [0,1]) escolhas.append(seletor(i,itens[i],itens[1-i]));
   if (itens.every(Boolean)) {
-    document.querySelector("#comparacao > p").hidden = true;
+    document.querySelector("#instrucoes-par").hidden = true;
     const compartilhar = document.querySelector("#compartilhar");
     compartilhar.hidden = false;
     copiar(compartilhar, () => location.href);

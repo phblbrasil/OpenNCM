@@ -23,8 +23,7 @@
   <main class="wrap">
     <template id="inicio">
     <div id="home">
-      <section class="hero">
-        <canvas aria-hidden="true" width="960" height="720"></canvas>
+      <section class="hero topo-tipi">
         <div class="pesquisa">
           <div class="etiqueta"><i></i>Nomenclatura Comum do Mercosul</div>
           <h1>Consulta de NCM<em>.</em></h1>
@@ -36,6 +35,7 @@
           </form>
           <div class="exemplos">Exemplos<button>Café torrado</button><button>Geladeira</button><button>8471</button></div>
         </div>
+        <div class="dados-inicio"><!-- dados-inicio --><canvas aria-hidden="true" width="960" height="720"></canvas></div>
       </section>
       <section class="tabela" id="resultados">
         <div class="barra">
@@ -63,7 +63,7 @@
       <a class="voltar" href="/"><img alt="" src="/icons/arrow-left.svg">Voltar à consulta</a>
       <div class="cabeca-ficha">
         <div><!-- resumo --></div>
-        <div class="acoes-ficha">
+        <div class="acoes-ficha painel edicao-tipi">
           <a class="primario" href="/comparar?a={{codigo}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4M20 7l-4 4M4 17l4-4"/></svg>Comparar NCMs</a>
           <button class="botao" id="copiar">Copiar código</button>
           <a id="json" href="/v1/ncm/{{codigo}}">Ver JSON</a><a id="testar" href="/api?codigo={{codigo}}">Testar na API</a>
@@ -83,8 +83,20 @@
     </template>
     <template id="comparacao">
     <article id="comparacao">
-      <div class="titulo-ficha"><h1>Comparar NCMs<em>.</em></h1><button id="compartilhar" class="botao" hidden>Copiar link</button></div>
-      <p>Escolha dois produtos para comparar as descrições oficiais e os tratamentos tributários.</p>
+      <div class="topo-tipi cabeca-par">
+        <section>
+          <div class="etiqueta"><i></i>Consulta comparativa</div>
+          <h1>Comparar NCMs<em>.</em></h1>
+          <p id="instrucoes-par">Escolha dois produtos para comparar as descrições oficiais e os tratamentos tributários. Use o filtro de diferenças para identificar o que muda.</p>
+        </section>
+        <section class="painel edicao-tipi" id="pares">
+          <div class="etiqueta">Exemplos de comparação</div>
+          <a href="/comparar?a=09012100&amp;b=09012200">Café torrado <span>Com ou sem cafeína →</span></a>
+          <a href="/comparar?a=84182100&amp;b=84182900">Refrigeradores <span>Tipos domésticos →</span></a>
+          <a href="/comparar?a=87034000&amp;b=87038000">Veículos <span>Híbrido ou elétrico →</span></a>
+        </section>
+        <button id="compartilhar" class="botao" hidden>Copiar link</button>
+      </div>
       <div id="escolhas"></div>
       <p id="mensagem" role="status"></p>
       <section id="comparativo" hidden>
@@ -96,12 +108,21 @@
     </article>
     </template>
     <template id="docs-api">
-    <article id="api">
-      <div class="etiqueta"><i></i>OpenNCM / v1</div>
-      <h1>Documentação da API<em>.</em></h1>
-      <p>Consultas públicas em JSON, sem chave de acesso. Até 60 requisições por minuto por IP.</p>
-      <div class="paineis">
-        <section class="painel">
+    <article id="api" class="guia">
+      <div class="topo-tipi">
+        <section><div class="etiqueta"><i></i>OpenNCM / v1</div>
+          <h1>Documentação da API<em>.</em></h1>
+          <p>Consulte NCMs e tabelas tributárias em JSON, sem chave de acesso. Escolha uma rota e execute a consulta para testar a resposta.</p>
+          <div class="exemplos-api"><a href="#explorar">Testar uma rota ↓</a><a href="#guias">Guia de integração ↓</a><a href="/fontes">Fontes e versões</a></div>
+        </section>
+        <section class="painel edicao-tipi"><div class="etiqueta">Acesso público</div>
+          <h2>Limites de consulta</h2>
+          <div class="totais-tipi"><span><b>60</b> requisições/min por IP</span><span><b>100</b> itens por página</span></div>
+          <a href="/v1/ncm.json" download>Baixar tabela NCM ↓</a>
+        </section>
+      </div>
+      <div class="paineis" id="explorar">
+        <section class="painel rotas">
           <h2>Endpoints</h2>
           <button class="rota" data-rota="codigo"><b>GET</b> /v1/ncm/{codigo}</button>
           <button class="rota" data-rota="busca"><b>GET</b> /v1/ncm</button>
@@ -113,7 +134,9 @@
           <button class="rota" data-rota="ex"><b>GET</b> Ex-tarifários por NCM</button>
           <button class="rota" data-rota="ex-tarifarios"><b>GET</b> Edições de BK e BIT</button>
           <button class="rota" data-rota="is"><b>GET</b> /v1/tributos/is.json</button>
-          <form id="requisicao">
+        </section>
+        <div class="teste-rota">
+          <form class="painel" id="requisicao">
             <fieldset id="individual">
               <label for="codigo">Código NCM</label>
               <input id="codigo" inputmode="numeric" maxlength="10" value="09012100" required>
@@ -131,8 +154,7 @@
             <p id="instrucao"></p>
             <button class="primario" disabled><img alt="" src="/icons/play.svg">Executar consulta</button>
           </form>
-        </section>
-        <section class="painel terminal">
+          <section class="painel terminal">
           <div class="linha">cURL<button id="curl">Copiar</button></div>
           <pre id="comando"></pre>
           <div class="linha">Resposta <span id="http" role="status"></span></div>
@@ -140,7 +162,10 @@
           <a id="abrir">Abrir JSON completo ↗</a>
         </section>
       </div>
-      <h2>Busca e paginação</h2>
+      </div>
+      <h2 id="guias">Guia de integração</h2>
+      <div class="guias-api">
+        <section class="painel"><h2>Busca e paginação</h2>
       <p>Use <code>search</code> para pesquisar por nome comercial, descrição ou prefixo da NCM (até 100 caracteres). A busca ignora acentos, maiúsculas e hífens. O campo opcional <code>correspondencia</code> identifica o termo comercial ou a correção de grafia usada. Confira as especificações antes de escolher uma NCM. Use <code>chapter</code> com dois dígitos para restringir o capítulo.</p>
       <p>Resultados textuais vêm por relevância. Consultas numéricas e listagens vêm por código. <code>page</code> começa em 1 e <code>limit</code> aceita de 1 a 100 registros (padrão 20). A resposta traz total, pagina, limite, paginas e itens. Páginas além da última retornam uma lista vazia.</p>
       <div class="exemplos-api">
@@ -150,32 +175,33 @@
         <a href="/api?chapter=09&page=2&limit=5">Capítulo 09 · página 2</a>
         <a href="/api?search=cafe+torrado&chapter=09&page=1&limit=1">Combinar filtros</a>
       </div>
-      <p>Use <code>autocomplete</code> com 2 a 100 caracteres em vez de <code>search</code>. Aceita <code>chapter</code> e <code>limit</code> de 1 a 10 (padrão 5). Retorna <code>referencia</code> e <code>sugestoes</code> com código, descrição e contexto, sem paginação ou tributos.</p>
-      <h2>Imposto de Importação</h2>
+      <p>Use <code>autocomplete</code> com 2 a 100 caracteres em vez de <code>search</code>. Aceita <code>chapter</code> e <code>limit</code> de 1 a 10 (padrão 5). Retorna <code>referencia</code> e <code>sugestoes</code> com código, descrição e contexto, sem paginação ou tributos.</p></section>
+        <section class="painel"><h2>Imposto de Importação</h2>
       <p>Consulte <code>tributos.ii</code> na ficha ou na busca. <code>tec_percentual</code> é a TEC do Anexo I. <code>anexo_ii</code> informa a tarifa brasileira listada e seu fundamento. Os valores são pontos percentuais. Um campo nulo indica ausência de dado.</p>
       <p>Confira <code>excecoes</code> na data de referência e <code>excecoes_futuras</code>. Cada linha traz o anexo, Ex, prazo, cota e ato. Verifique também <code>tabelas_aeronauticas</code>. Consulte todas as regras e notas em <code>/v1/tributos/ii/{versao}.json</code>.</p>
-      <div class="exemplos-api"><a href="/api?codigo=11090000">Cota de importação</a><a href="/api?codigo=87034000">Automóveis</a><a href="/ii">Consultar TEC</a></div>
-      <h2>Ex-tarifários de BK e BIT</h2>
+      <div class="exemplos-api"><a href="/api?codigo=11090000">Cota de importação</a><a href="/api?codigo=87034000">Automóveis</a><a href="/ii">Consultar TEC</a></div></section>
+        <section class="painel"><h2>Ex-tarifários de BK e BIT</h2>
       <p>Na ficha e na busca, <code>tributos.ii.ex_tarifarios</code> informa totais e a URL dos registros da NCM. Uma URL nula indica ausência na edição. Use <code>/v1/tributos/ex-tarifarios/{codigo}.json</code> para ler <code>vigentes</code> e <code>futuros</code>. O caminho retorna 404 para códigos fora da edição.</p>
       <p>Confira a descrição técnica completa, o ato e o prazo. Em caso de sobreposição, leia <code>alerta</code>. A alíquota condicional fica nula. O catálogo aponta para <code>/v1/tributos/ex-tarifarios/{versao}.json</code>.</p>
-      <div class="exemplos-api"><a href="/api?ex=73081000">BK</a><a href="/api?ex=74101112">BIT</a><a href="/ex-tarifarios">Pesquisar Ex</a></div>
-      <h2>Imposto Seletivo</h2>
+      <div class="exemplos-api"><a href="/api?ex=73081000">BK</a><a href="/api?ex=74101112">BIT</a><a href="/ex-tarifarios">Pesquisar Ex</a></div></section>
+        <section class="painel"><h2>Imposto Seletivo</h2>
       <p>Na busca e na consulta individual, <code>tributos.is</code> separa as linhas vigentes em <code>linhas</code> das previstas em <code>linhas_futuras</code>. Confira <code>referencia</code> e o Ex da TIPI. O percentual <code>pIS</code> pode ser nulo quando há regra de cálculo. Confira também <code>adRemIS</code>, <code>uTrib</code> e o fator de importação.</p>
       <p>As classes candidatas para NF-e ficam em <code>classificacoes_nfe</code>. Antes do início da tabela, <code>previa_nfe</code> traz as opções na próxima data. O catálogo aponta para <code>/v1/tributos/is/{versao}.json</code>, com NCMIS, CSTIS e cClassTribIS.</p>
-      <div class="exemplos-api"><a href="/api?codigo=22021000">Bebidas</a><a href="/api?codigo=87032100">Veículos</a><a href="/api?codigo=24022000">Valor por unidade</a><a href="/is">Tabela do IS</a></div>
-      <h2>IBS, CBS e classificação tributária</h2>
+      <div class="exemplos-api"><a href="/api?codigo=22021000">Bebidas</a><a href="/api?codigo=87032100">Veículos</a><a href="/api?codigo=24022000">Valor por unidade</a><a href="/is">Tabela do IS</a></div></section>
+        <section class="painel"><h2>IBS, CBS e classificação tributária</h2>
       <p>A ficha e a busca paginada retornam <code>tributos.ibs_cbs</code>. Em <code>classificacoes</code>, cada grupo reúne CST, cClassTrib, permissão, fundamento legal e vínculos da NF-e na data do Classif. Leia todas as condições, exceções e observações.</p>
       <p>Os campos <code>reducao_ibs_percentual</code> e <code>reducao_cbs_percentual</code> indicam reduções da classe, não alíquotas finais. Grupos vedados omitem os percentuais. Uma lista vazia não determina isenção ou tributação integral.</p>
       <p>Consulte o catálogo para obter <code>ultima</code> e <code>versoes</code>. Cada edição em <code>/v1/tributos/ibs-cbs/{versao}.json</code> contém os mapas <code>cst</code>, <code>classificacoes</code> e <code>itens</code> por NCM, inclusive registros fora do recorte de NF-e.</p>
-      <div class="exemplos-api"><a href="/api?codigo=10062010">Permissões e vedação</a><a href="/api?codigo=19053100">Sem vínculo explícito</a><a href="/ibs-cbs">Pesquisar CST e cClassTrib</a></div>
-      <h2>IPI e versões da TIPI</h2>
+      <div class="exemplos-api"><a href="/api?codigo=10062010">Permissões e vedação</a><a href="/api?codigo=19053100">Sem vínculo explícito</a><a href="/ibs-cbs">Pesquisar CST e cClassTrib</a></div></section>
+        <section class="painel"><h2>IPI e versões da TIPI</h2>
       <p>As consultas por código e a busca paginada incluem <code>tributos.ipi</code>. O campo <code>aliquota_percentual</code> usa pontos percentuais. O valor 2.6 representa 2,6%. Zero é uma alíquota. Com valor nulo, leia <code>situacao</code> para distinguir <code>nao_tributado</code> de <code>sem_correspondencia</code>.</p>
       <p>Cada item de <code>excecoes</code> mantém o identificador Ex, a descrição e o tratamento específico. A data do Classif é independente da edição da TIPI. Consulte as notas antes de aplicar a linha básica.</p>
       <p>O catálogo de IPI retorna <code>ultima</code> e <code>versoes</code>. Baixe a edição completa em <code>/v1/tributos/ipi/{versao}.json</code> e procure o código de oito dígitos em <code>itens</code>. O arquivo <code>/v1/ncm.json</code> permanece exclusivo do Classif.</p>
-      <div class="exemplos-api"><a href="/api?codigo=22011000">IPI com duas exceções</a><a href="/api?codigo=09012100">Alíquota zero</a><a href="/api?codigo=10062010">Não tributado</a><a href="/tipi">Ver edições</a></div>
-      <h2>Como interpretar a resposta</h2>
+      <div class="exemplos-api"><a href="/api?codigo=22011000">IPI com duas exceções</a><a href="/api?codigo=09012100">Alíquota zero</a><a href="/api?codigo=10062010">Não tributado</a><a href="/tipi">Ver edições</a></div></section>
+        <section class="painel"><h2>Como interpretar a resposta</h2>
       <p><code>referencia</code> indica a data da tabela. Cada registro inclui o código em texto, a descrição original, a descrição completa com hierarquia, o início de vigência e o ato legal. A tabela inclui <code>itens</code>, <code>fonte</code> e <code>sha256_fonte</code>.</p>
-      <p><b>200</b> Consulta realizada · <b>400</b> Parâmetros inválidos · <b>404</b> Código ausente · <b>429</b> Limite excedido. Aguarde a próxima janela de um minuto.</p>
+      <p><b>200</b> Consulta realizada · <b>400</b> Parâmetros inválidos · <b>404</b> Código ausente · <b>429</b> Limite excedido. Aguarde a próxima janela de um minuto.</p></section>
+      </div>
     </article>
     </template>
     <!-- pagina -->
