@@ -18,8 +18,20 @@
     <a href="/ii" title="Imposto de Importação">II</a>
     <a href="/is" title="Imposto Seletivo">IS</a>
     <a id="docs" href="/api"><img alt="" src="/icons/code-xml.svg">API<span> Docs</span></a>
+    <button id="minhas" aria-haspopup="dialog" aria-label="Minhas consultas · Favoritos e recentes" title="Favoritos e recentes"><span>Minhas consultas</span></button>
     <a class="git" href="https://github.com/phblbrasil/OpenNCM">GitHub<img alt="" src="/icons/arrow-up-right.svg"></a>
   </nav></header>
+  <dialog id="pessoal" aria-labelledby="titulo-pessoal">
+    <div class="linha"><h2 id="titulo-pessoal">Minhas consultas</h2><button id="fechar-pessoal" aria-label="Fechar">×</button></div>
+    <p>Salvas apenas neste navegador, sem cadastro.</p>
+    <div class="linha escolhas">
+      <button id="favoritos" aria-pressed="true">Favoritos</button>
+      <button id="recentes" aria-pressed="false">Recentes</button>
+    </div>
+    <div id="itens-pessoais"></div>
+    <button id="limpar-recentes" hidden>Limpar histórico</button>
+    <p id="aviso-pessoal" role="status"></p>
+  </dialog>
   <main class="wrap">
     <template id="inicio">
     <div id="home">
@@ -65,6 +77,7 @@
         <div><!-- resumo --></div>
         <div class="acoes-ficha painel edicao-tipi">
           <a class="primario" href="/comparar?a={{codigo}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h17l-4-4m5 14H4l4 4M20 7l-4 4M4 17l4-4"/></svg>Comparar NCMs</a>
+          <button class="botao" id="salvar-ncm">Favoritar</button>
           <button class="botao" id="copiar">Copiar código</button>
           <a id="json" href="/v1/ncm/{{codigo}}">Ver JSON</a><a id="testar" href="/api?codigo={{codigo}}">Testar na API</a>
         </div>

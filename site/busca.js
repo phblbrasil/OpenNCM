@@ -1,5 +1,6 @@
 import { filtrar, normalizar, preparar, sugestoes } from "./filtros.mjs";
 import { ilustrar } from "./caixa.js";
+import { iniciarPessoal } from "./pessoal.mjs";
 
 const $ = seletor => document.querySelector(seletor);
 const formato = new Intl.NumberFormat("pt-BR");
@@ -12,6 +13,12 @@ function elemento(tag, texto, classe) {
   el.textContent = texto;
   if (classe) el.className = classe;
   return el;
+}
+
+const pessoal = iniciarPessoal();
+
+function lembrarRetorno() {
+  try { sessionStorage.setItem("consulta", location.search); } catch { /* Navegador sem armazenamento */ }
 }
 
 function referencia(data) {
@@ -87,7 +94,7 @@ function completarBusca(campo) {
   }
   function escolher(codigo) {
     fechar();
-    sessionStorage.setItem("consulta", location.search);
+    lembrarRetorno();
     location.assign("/ncm/" + codigo);
   }
   function abrir(resultados) {
@@ -191,9 +198,7 @@ async function consulta() {
       const linha = elemento("div", "", "grade registro");
       const link = elemento("a", formatar(codigo));
       link.href = "/ncm/" + codigo;
-      link.onclick = () => {
-        sessionStorage.setItem("consulta", location.search);
-      };
+      link.onclick = lembrarRetorno;
       const copiarCodigo = elemento("button", "", "copiar");
       copiarCodigo.title = "Copiar código " + codigo;
       copiarCodigo.setAttribute("aria-label", copiarCodigo.title);
@@ -211,7 +216,7 @@ async function consulta() {
       destacar(nome, campo.value);
       destacar(contexto, campo.value);
       descricao.append(nome, contexto);
-      linha.append(celula, descricao, elemento("span", capitulo + " · " + partes[0], "capitulo"), elemento("i"));
+      linha.append(celula, descricao, elemento("span", capitulo + " · " + partes[0], "capitulo"), pessoal.estrela(codigo, partes.slice(-2).join(" › ")));
       lista.append(linha);
     }
     if (!resultados.length) {
@@ -240,6 +245,7 @@ async function consulta() {
   filtro.onchange = () => renderizar();
   $("#busca").onsubmit = evento => {
     evento.preventDefault();
+    pessoal.buscar(campo.value, filtro.value);
     navegar(1);
   };
   for (const botao of document.querySelectorAll(".exemplos button")) {
@@ -247,6 +253,7 @@ async function consulta() {
       campo.value = botao.textContent;
       filtro.value = "";
       renderizar();
+      pessoal.buscar(campo.value, "");
       campo.focus();
     };
   }
@@ -284,7 +291,9 @@ function filtrarEx() {
 function detalhe(codigo) {
   filtrarEx();
   copiar($("#copiar"), () => codigo);
-  const anterior = sessionStorage.getItem("consulta");
+  pessoal.abrirFicha(codigo, $("#descricao").textContent);
+  let anterior;
+  try { anterior = sessionStorage.getItem("consulta"); } catch { return; }
   if (anterior?.startsWith("?")) $(".voltar").href = "/" + anterior;
 }
 
@@ -440,7 +449,10 @@ for (const form of document.querySelectorAll(".tipi-busca")) {
     evento.preventDefault();
     const campo = form.elements.namedItem("q");
     const q = campo.value.trim();
-    if (q) location.assign("/?" + new URLSearchParams({q}));
+    if (q) {
+      pessoal.buscar(q.slice(0, 100), "");
+      location.assign("/?" + new URLSearchParams({q}));
+    }
     else campo.focus();
   });
 }

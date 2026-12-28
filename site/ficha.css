@@ -14,7 +14,7 @@
 .acoes-ficha { display:grid; grid-template-columns:auto auto; gap:12px; align-items:center; text-align:center; font-size:13px; font-weight:700; min-width:216px }
 .acoes-ficha .primario,.acoes-ficha button { grid-column:1/-1 }
 .acoes-ficha .primario { gap:10px }
-.acoes-ficha .botao:before { content:""; width:16px; height:16px; background:center/contain no-repeat url(/icons/copy.svg) }
+.acoes-ficha #copiar:before { content:""; width:16px; height:16px; background:center/contain no-repeat url(/icons/copy.svg) }
 .acoes-ficha a:not(.primario) { color:#484844 }
 .titulo-ficha { margin:30px 0 16px; flex-wrap:wrap; gap:8px }
 .titulo-ficha h2 { font-size:clamp(21px,2.4vw,26px) }
@@ -146,3 +146,5 @@
   #pares a { font-size:13px }
   #pares span { font-size:11px }
 }
+
+#detalhe #salvar-ncm { grid-column:1/-1 }

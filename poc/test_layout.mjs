@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 
+import { incluir, validar } from "../site/pessoal.mjs";
+
 const html = rota => readFileSync("dist/" + rota + ".html", "utf8");
 
 test("guias fiscais mantêm acesso à consulta, fonte e arquivos do histórico", () => {
@@ -36,4 +38,30 @@ test("páginas publicadas têm título único e identificadores sem duplicação
     }
     assert.doesNotMatch(pagina, /\{\{(?:data|codigo)\}\}|<!-- (?:opcoes|dados-inicio) -->/);
   }
+});
+
+test("painel de consultas disponível em todo o portal e estrela na ficha", () => {
+  for (const rota of ["index", "tipi", "api", "comparar", "ncm/09012100"]) {
+    assert.match(html(rota), /<dialog id="pessoal"/);
+    assert.match(html(rota), /id="minhas"/);
+  }
+  assert.match(html("ncm/09012100"), /id="salvar-ncm"/);
+});
+
+test("recentes priorizam a última consulta, distinguem capítulos e preservam zeros", () => {
+  const ficha = {codigo:"09012100", nome:"Café"};
+  let itens = incluir([], ficha, 20);
+  for (const cap of ["09", "21", "09"]) itens = incluir(itens, {q:"café", cap}, 20);
+  itens = incluir(itens, ficha, 20);
+  assert.deepEqual(itens, [ficha, {q:"café", cap:"09"}, {q:"café", cap:"21"}]);
+  for (let i = 0; i < 25; i++) itens = incluir(itens, {q:String(i), cap:""}, 20);
+  assert.equal(itens.length, 20);
+  assert.equal(itens.at(-1).q, "5");
+});
+
+test("dados locais inválidos não viram links e termos não entram nos favoritos", () => {
+  const busca = {q:"café", cap:"09"};
+  const json = JSON.stringify([null, {codigo:"../outra", nome:"x"}, {q:2}, busca]);
+  assert.deepEqual(validar(json, "favoritos"), []);
+  assert.deepEqual(validar(json, "recentes"), [busca]);
 });
